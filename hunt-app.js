@@ -198,6 +198,8 @@ function drawNotes() {
   if (v === null) { box.append(el('p', '手番の人が画面を開くと表示されます。', 'sm')); return; }
   const others = H.ALL.slice(0, g.players).filter(p => p !== v);
   if (tab === null || tab === v) tab = others[0];
+  // オンラインでは「自動で外す」は使えない。「メモを見直す」は、部屋主が許可した人だけ使える
+  const can = !g.online || !!(g.help && g.help[v]); if (g.online) g.auto = false;
   const note = g.notes[v], own = z.clues[v], real = H.candidates(z, g.marks, tab, own);
   const gone = g.auto ? z.pool.map((_, k) => k).filter(k => k !== own && !real.includes(k)) : note[tab] || [];
   box.append(el('p', '相手ごとに分けて推理します。まず相手を選んでください。', 'sm'));
@@ -212,8 +214,8 @@ function drawNotes() {
     review = { now, kind: wrong ? 'bad' : miss ? '' : 'good', text: !wrong && !miss ? '✓ 今ある駒から外せる条件は、全部正しく外せています。'
       : [wrong ? `外しすぎ：${wrong}個。まだ可能性がある条件を外しています。` : '', miss ? `外し忘れ：${miss}個。駒と合わない条件がまだ残っています。` : ''].filter(Boolean).join('\n') }; draw();
   }, '', false, 'check');
-  box.append(row(g.auto ? [auto] : [check, auto]));
-  const res = el('p', g.auto ? '駒と合わない条件は、全部自動で外れています。見直しはいりません。オフにすると、自分で付けたメモに戻ります。' : review && review.now === now ? review.text : '', g.auto ? '' : review ? review.kind : '');
+  if (!g.online) box.append(row(g.auto ? [auto] : [check, auto])); else if (can) box.append(row([check]));
+  const res = el('p', g.auto ? '駒と合わない条件は、全部自動で外れています。見直しはいりません。オフにすると、自分で付けたメモに戻ります。' : can && review && review.now === now ? review.text : '', g.auto ? '' : review ? review.kind : '');
   res.id = 'review'; res.setAttribute('role', 'status'); box.append(res);
   const left = z.pool.length - 1 - gone.length;
   const cnt = el('p', `${name(tab)}の条件は、この中のどれか1つ（残り${left}個）。文字を押すと合うマスが光ります。違うと分かったら、右のチェックを外します。`, 'sm'); cnt.style.marginTop = '8px'; box.append(cnt);
@@ -370,7 +372,7 @@ let passTry = '', passErr = '';
 const canOnline = /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname);
 const roomOf = () => (/^#room=([a-z0-9]{12})$/.exec(location.hash) || [])[1] || null;
 const linkOf = () => location.href.split('#')[0] + '#room=' + net.code;
-function keepNet() { if (!net) return; const { role, code, token, opt, no, pass, miss } = net; store(NK, { role, code, token, opt, no, pass, miss, at: Date.now(), g, seed: g && g.seed, members: role === 'host' ? net.members.map(m => ({ token: m.token, name: m.name, host: m.host })) : undefined }); }
+function keepNet() { if (!net) return; const { role, code, token, opt, no, pass, miss, help } = net; store(NK, { role, code, token, opt, no, pass, miss, help, at: Date.now(), g, seed: g && g.seed, members: role === 'host' ? net.members.map(m => ({ token: m.token, name: m.name, host: m.host })) : undefined }); }
 const member = token => net.members.find(m => m.token === token);
 const packMap = m => ({ t: m.terrain.map(x => H.TERRAINS.indexOf(x)).join(''), b: m.beast.map(x => H.BEASTS.indexOf(x) + 1).join(''), h: m.build.map((x, i) => x ? [i, H.BUILDS.indexOf(x.type), H.COLORS.indexOf(x.color)] : null).filter(Boolean) });
 function openMap(o) {
@@ -394,10 +396,10 @@ function cast() {
   net.members.forEach(m => { if (m.link) m.link.send(stateFor(m)); });
 }
 function stateFor(m) {
-  if (!g || !g.online) return { t: 'lobby', names: net.members.map(x => x.name), players: net.opt.players };
+  if (!g || !g.online) return { t: 'lobby', names: net.members.map(x => x.name), help: net.members.map(x => !!net.help[x.token]), players: net.opt.players };
   const me = g.order.indexOf(m.token);
   if (me < 0) return { t: 'wait' };
-  return { t: 'state', no: g.no, me, players: g.players, humans: g.humans, adv: g.adv, names: g.names, cpu: g.cpu, on: g.on, marks: g.marks, turn: g.turn, phase: g.phase, log: g.log.slice(0, 60), done: g.done, winner: g.winner, map: packMap(z.map), clue: z.clues[me], seed: g.done ? g.seed : 0, key: g.done ? g.key : undefined };
+  return { t: 'state', no: g.no, me, players: g.players, humans: g.humans, adv: g.adv, names: g.names, help: g.help, cpu: g.cpu, on: g.on, marks: g.marks, turn: g.turn, phase: g.phase, log: g.log.slice(0, 60), done: g.done, winner: g.winner, map: packMap(z.map), clue: z.clues[me], seed: g.done ? g.seed : 0, key: g.done ? g.key : undefined };
 }
 function hostMsg(link, m) {
   if (m.t === 'hello') {
@@ -440,11 +442,11 @@ function startNet() {
   const { pass, ...opt } = net.opt; net.members = net.members.filter(m => m.host || m.on); net.no = (net.no || 0) + 1;
   const k = (net.no - 1) % net.members.length, turn = [...net.members.slice(k), ...net.members.slice(0, k)], humans = turn.length;
   document.body.className = document.body.className.replace(/\blobby\b/, ''); clearTimeout(timer);
-  begin({ seed: 1 + Math.floor(Math.random() * 999999), ...opt, humans, extra: { online: true, key: [...crypto.getRandomValues(new Uint32Array(4))], no: net.no, order: turn.map(m => m.token), names: turn.map(m => m.name), cpu: turn.map(() => false), viewer: turn.findIndex(m => m.host) } });
+  begin({ seed: 1 + Math.floor(Math.random() * 999999), ...opt, humans, extra: { online: true, key: [...crypto.getRandomValues(new Uint32Array(4))], no: net.no, order: turn.map(m => m.token), names: turn.map(m => m.name), help: turn.map(m => !!net.help[m.token]), cpu: turn.map(() => false), viewer: turn.findIndex(m => m.host) } });
   show(want3);
 }
 async function hosting(code, token, opt, members) {
-  net = { role: 'host', code, token, opt, members, state: 'wait' }; document.body.classList.add('online');
+  net = { role: 'host', code, token, opt, members, help: {}, state: 'wait' }; document.body.classList.add('online');
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) { /* 対応していない */ }
   const who = l => l.who && l.who.link === l ? l.who : null;
   try { await HuntNet.host(code, { msg: hostMsg, status: v => { net.state = v; drawNet(); }, up: l => { const m = who(l); if (m) { m.on = true; back(m); } },
@@ -466,17 +468,17 @@ const sane = m => { const int = (v, a, b) => Number.isInteger(v) && v >= a && v 
 function guestMsg(m) {
   if (m.t === 'pass') { net.line.stop(); store(NK, null); net0 = net.code; passTry = net.pass || ''; passErr = '合言葉が違います。部屋を作った人に確かめてください。'; net = null; document.body.classList.remove('online'); drawNet(); $('pass').focus(); return; }
   if (m.t === 'no') { net.why = String(m.why).slice(0, 60); net.line.stop(); store(NK, null); drawNet(); return; }
-  if (m.t === 'lobby') { net.names = (Array.isArray(m.names) ? m.names : []).slice(0, 5).map(nick); net.players = m.players | 0; drawNet(); return; }
+  if (m.t === 'lobby') { net.names = (Array.isArray(m.names) ? m.names : []).slice(0, 5).map(nick); net.players = m.players | 0; net.helps = Array.isArray(m.help) ? m.help.map(v => v === true) : []; drawNet(); return; }
   if (m.t !== 'state' || !sane(m)) return;
   const num = v => v | 0, me = num(m.me), was = g, same = was && was.no === num(m.no), marks = m.marks.map(x => ({ p: num(x.p), c: num(x.c), yes: !!x.yes }));
   if (!same) {
     const s = store(NK), keep = s && s.code === net.code && s.g && s.g.no === num(m.no) ? s.g : null, map = openMap(m.map), clues = []; clues[me] = num(m.clue);
     z = { seed: num(m.no) /* 3Dの地形の細かい形にだけ使う仮の番号 */, players: num(m.players), advanced: !!m.adv, map, pool: H.makePool(map, !!m.adv), clues, target: null };
-    const notes = []; notes[me] = keep && keep.notes[me] || {}; g = { notes, auto: !!(keep && keep.auto), seen: keep ? keep.seen : 0 };
+    const notes = []; notes[me] = keep && keep.notes[me] || {}; g = { notes, auto: false, seen: keep ? keep.seen : 0 };
     sel = hl = tab = spot = review = null; $('end').hidden = true; document.body.classList.remove('lobby'); land();
   } else if (was.turn % was.players === me && num(m.turn) > was.turn) { g.seen = Math.min(marks.length, marks.reduce((a, x, i) => i < was.marks.length || x.p === me ? i + 1 : a, 0)); sel = null; }
   const ended = !!m.done && !(same && was.done), turned = same && was.phase !== m.phase;
-  Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner) });
+  Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), help: m.names.map((n, i) => Array.isArray(m.help) && m.help[i] === true), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner) });
   busy = false; net.note = ''; if (turned && g.phase === 'cube' && cur() === me) sel = null;
   if (ended) { const full = H.makePuzzle(num(m.seed), g.players, g.adv, m.key); Object.assign(z, { seed: full.seed, clues: full.clues, target: full.target }); if (g.winner === me) addBook(Monsters.pick(z).id); finish(); }
   else { keepNet(); draw(); }
@@ -510,11 +512,13 @@ function drawNet() {
     if (net.role === 'host' && !g.done) g.on && g.on.forEach((on, p) => { if (!on && human(p)) acts.unshift(button(`${name(p)}をコンピューターに交代`, () => toCpu(p), 'main', false, 'cpu' + p)); });
     if (net.role === 'host') acts.push(button('招待リンク', () => share(), '', false, 'share'));
     box.append(el('p', bad || (net.role === 'host' ? 'オンライン対戦中。このページは、終わるまで閉じないでください。' : 'オンライン対戦中'), bad ? 'bad' : 'sm'), row(acts));
+    const helped = (g.help || []).map((v, p) => v && human(p) ? name(p) : '').filter(Boolean); if (helped.length) box.append(el('p', `メモの見直しあり：${helped.join('、')}`, 'sm'));
+    if (g.done && net.role === 'host') { const ul = el('ul'); net.members.forEach((m, i) => { const li = el('li', m.name + ' '); li.append(helpButton(m, i)); ul.append(li); }); box.append(el('p', '次の対戦のハンデ', 'sm'), ul); }
   } else {
     const names = net.role === 'host' ? net.members.map(m => m.name) : net.names || [], total = net.role === 'host' ? net.opt.players : net.players || 0, ul = el('ul');
-    names.forEach((n, i) => { const li = el('li', `${i + 1}. ${n}${i ? '' : '（部屋を作った人）'} `); if (i && net.role === 'host') { const who = net.members[i], b = button('外す', () => kick(who), 'kick', false, 'kick' + i); b.setAttribute('aria-label', n + 'を外す'); li.append(b); } ul.append(li); });
+    names.forEach((n, i) => { const li = el('li', `${i + 1}. ${n}${i ? '' : '（部屋を作った人）'} `); if (net.role === 'host') li.append(helpButton(net.members[i], i)); else if (net.helps && net.helps[i]) li.append(el('span', '（見直しあり）', 'sm')); if (i && net.role === 'host') { const who = net.members[i], b = button('外す', () => kick(who), 'kick', false, 'kick' + i); b.setAttribute('aria-label', n + 'を外す'); li.append(b); } ul.append(li); });
     for (let i = names.length; i < total; i++) ul.append(el('li', `${i + 1}. 空き（始めるとコンピューターが入ります）`, 'sm'));
-    box.append(el('h2', net.role === 'host' ? '友達を待っています' : '始まるのを待っています')); if (bad) box.append(el('p', bad, 'bad')); box.append(ul);
+    box.append(el('h2', net.role === 'host' ? '友達を待っています' : '始まるのを待っています')); if (bad) box.append(el('p', bad, 'bad')); box.append(ul); if (net.role === 'host') box.append(el('p', HELP, 'sm'));
     if (net.role === 'host') {
       const inp = el('input', '', 'link'); inp.readOnly = true; inp.value = linkOf(); inp.id = 'link'; inp.onfocus = () => inp.select(); inp.setAttribute('aria-label', '招待リンク');
       box.append(...(net.opt.pass ? [passLine()] : []), el('p', 'リンクを友達に送り、合言葉は電話など別の方法で伝えてください。知らない名前があれば「外す」を押してください。', 'sm'), ...((net.miss || 0) >= MISS ? [el('p', '合言葉の間違いが続いたため、新しい参加を止めました。部屋を閉じて、作り直してください。', 'bad')] : []), inp, row([button('リンクを送る', () => share(), '', net.state !== 'ok', 'share'), button('この人数で始める', startNet, 'main', names.length < 2, 'start'), button('部屋を閉じる', quitNet, '', false, 'quit')]), el('p', '対戦が終わるまで、このページを閉じないでください。', 'sm'));
@@ -523,6 +527,11 @@ function drawNet() {
   if (net.note) box.append(el('p', net.note, 'sm'));
   if (had && $(had) && box.contains($(had))) $(had).focus({ preventScroll: true });
 }
+function helpButton(m, i) { // 部屋主だけに出す。ハンデとして、メモの見直しを1人ずつ許可する
+  const on = !!net.help[m.token], b = button(on ? '見直し：あり' : '見直し：なし', () => { if (on) delete net.help[m.token]; else net.help[m.token] = true; refresh(); keepNet(); }, 'kick', false, 'help' + i);
+  b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${m.name}のメモの見直し：${on ? 'あり' : 'なし'}`); return b;
+}
+const HELP = '「見直し：あり」の人は、対戦中に「メモを見直す」で、外し忘れや外しすぎの数を確かめられます。慣れていない人へのハンデに使えます。';
 function passLine() { const p = el('p', '合言葉：'), b = el('strong', net.opt.pass); b.id = 'passnow'; b.style.fontSize = '1.4em'; p.append(b); return p; }
 async function share() {
   const url = linkOf(); net.note = '';
@@ -539,7 +548,7 @@ function resumeNet() {
   if (!canOnline) return false;
   if (s && (Date.now() - s.at > 3 * 3600e3 || (s.role === 'guest' && s.code !== code) || (code && s.code !== code))) s = null;
   if (s && s.role === 'host') {
-    hosting(s.code, s.token, s.opt, s.members); net.no = s.no; net.miss = s.miss;
+    hosting(s.code, s.token, s.opt, s.members); net.no = s.no; net.miss = s.miss; net.help = s.help || {};
     if (s.g && s.g.online) { g = s.g; z = H.makePuzzle(g.seed, g.players, g.adv, g.key); $('s-players').value = g.players; humansMenu(1); land(); step(); } else { net.members = net.members.filter(m => m.host); document.body.classList.add('lobby'); humansMenu(1); }
     drawNet(); return true;
   }
