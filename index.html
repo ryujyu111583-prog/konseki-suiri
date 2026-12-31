@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>痕跡推理 対戦版</title>
+<meta name="claude:search" content="六角形108マスの地図で、モンスターの居場所を誰より先に突き止める推理ボードゲーム。全員が秘密の条件を1つずつ持ち、質問と探索で相手の条件を絞り込む。コンピューター相手にも、1台の端末を回して人同士でも遊べる。地図は立体のジオラマ風3Dと真上からの2Dを切り替えられ、テレビやタブレット向けの大画面モードもある。深い青緑の画面の日本語の対戦ゲーム。">
+<style>
+:root{color-scheme:dark;--bg:#0f3238;--panel:#184249;--deep:#08252a;--line:#3b6a70;--ink:#f3f8f5;--sub:#b9d2d0;--acc:#ffd65c;--bad:#ff9c8a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Maru Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:16px}
+h1{font-size:32px;line-height:1.1;margin:0 0 10px}h2{font-size:18px;margin:0 0 6px}p{margin:0}
+button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px}
+button{cursor:pointer}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,svg:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--acc);border-color:var(--acc);color:#20302f;font-weight:700}
+button[aria-pressed=true]{background:var(--ink);color:#12343b}
+#setup{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding-bottom:10px}
+#setup label{display:grid;font-size:13px;color:var(--sub)}
+.play{display:grid;gap:12px}
+@media(min-width:900px){.play{grid-template:'i s' auto 'm s' auto 'a s' 1fr/minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:10px 18px}.info{grid-area:i}.map{grid-area:m}.act{grid-area:a}.side{grid-area:s}}
+#own{background:var(--ink);color:#12343b;border-radius:10px;padding:8px 14px}
+#msg{background:var(--deep);border-radius:10px;padding:10px 14px;margin:8px 0;min-height:70px;white-space:pre-line}
+#msg.good{box-shadow:inset 0 0 0 2px #7fe0a3}#msg.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+#wrap{overflow:auto;border-radius:12px;background:var(--deep)}
+#map{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+#map.big{width:200%}
+#players{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.pl{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:2px 12px 2px 6px;font-size:14px}
+.pl i{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid #0a1d20}
+.pl.now{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#cell{background:var(--panel);border-radius:12px;padding:12px;margin-top:8px;min-height:120px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sm{font-size:14px;color:var(--sub)}
+.box{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:14px}
+#review{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--deep);white-space:pre-line}#review:empty{display:none}#review.good{box-shadow:inset 0 0 0 2px #7fe0a3}#review.bad{box-shadow:inset 0 0 0 2px #ff9d8a}
+#list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px}
+#list button{text-align:left;font-size:14px;line-height:1.3;background:var(--bg)}
+#list .x{padding:0;background:none;border:0;display:grid;place-items:center}#list .x::before{content:"✓";width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1;background:#7fe0a3;color:#0b3a2a;border:2px solid #7fe0a3;transition:background .15s,transform .15s}#list .x.off::before{content:"";background:none;border-color:var(--line);transform:scale(.82)}
+#list .gone{text-decoration:line-through;color:var(--sub);opacity:.6}
+#list .on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#log{margin:0;padding:0;list-style:none;max-height:260px;overflow:auto;font-size:14px}
+#log li{padding:5px 0;border-top:1px solid var(--line)}
+#veil{background:var(--acc);color:#20302f;border-radius:14px;padding:18px;text-align:center;margin-bottom:10px}
+#veil button{background:#12343b;color:#fff;margin-top:10px}
+#end{background:var(--ink);color:#12343b;border-radius:14px;padding:16px;margin-bottom:16px}
+#end h2{font-size:24px}.found{display:flex;gap:14px;align-items:center;margin:12px 0}.found>svg{width:112px;height:112px;flex:none}.found b{font-size:1.35em}.found p{margin:4px 0 0}.book{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-weight:700}.book svg{display:block;width:34px;height:34px}.book .no svg{filter:brightness(0);opacity:.22}.book .no svg>circle:nth-of-type(-n+2){display:none}#end .sm{color:#49656a}#end ul{margin:6px 0 12px;padding-left:1.3em}
+.bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:14px;margin:3px 0}
+.bar b{display:block;height:14px;border-radius:4px;background:#2d8f86}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:700}
+details li{margin-bottom:6px}
+#bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#cams{display:flex;flex-wrap:wrap;gap:6px}#theater{margin-left:auto}
+#stage{position:relative;height:clamp(340px,62vh,820px);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#5fa3a8,#1d5660 60%,#0d333b)}
+#map3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#map3d:focus-visible{outline:3px solid var(--acc);outline-offset:-4px}
+#net{margin-bottom:12px}#net input{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#12343b;width:12em;max-width:100%;min-height:44px}#net .link{width:100%;font-size:14px}#net .bad{color:#ffb3a6}#net ul{list-style:none;margin:10px 0;padding:0}#net li{padding:6px 0;border-bottom:1px solid var(--line)}
+.lobby #setup,.lobby .play,.lobby #end,.online #setup{display:none}.theater #net{padding:8px 12px;margin:0 0 10px}
+#keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}#keys button{display:flex;align-items:center;gap:6px;padding:2px 12px 2px 6px;font-size:.88em}#keys svg{width:34px;height:34px;flex:none}#keys .ln{width:26px;height:8px;border-radius:6px;outline:1px solid #7fa3a3}
+.glow{animation:gl 1.1s ease-in-out infinite alternate}@keyframes gl{from{stroke-opacity:.35;stroke-width:6}to{stroke-opacity:.95;stroke-width:9}}@media(prefers-reduced-motion:reduce){.glow{animation:none}}
+#own{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between}#own button{background:#12343b;color:#fff;font-size:.88em}#own button[aria-pressed=true]{background:var(--acc);color:#20302f}
+#load{position:absolute;inset:0;display:grid;place-content:center}
+/* 大画面モード：地図を画面いっぱいに置き、操作とメモは横（縦長なら下）にまとめる */
+.theater{--w:clamp(330px,27vw,760px);font-size:clamp(15px,1.02vw,28px)}
+.theater main{max-width:none;margin:0 0 0 calc(100% - var(--w));padding:12px}
+.theater main>h1,.theater:not(.menu) #setup{display:none}
+.theater .play{display:flex;flex-direction:column;align-items:stretch;gap:12px}.theater .side{order:3}
+.theater .info{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:4px}
+.theater .map{position:fixed;left:0;top:0;bottom:0;width:calc(100% - var(--w))}
+.theater #stage,.theater #wrap{position:absolute;inset:0;height:100%;border-radius:0}
+.theater #map{width:100%;height:100%}.theater #map.big{width:200%;height:200%}
+.theater #bar{position:absolute;z-index:2;left:12px;right:12px;top:12px;margin:0;pointer-events:none}.theater #bar button{pointer-events:auto;min-height:max(44px,2.7em)}
+.theater #wrap{padding:80px 12px 110px}
+.theater #legend{position:absolute;z-index:2;left:12px;bottom:10px;right:12px;margin:0;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}.theater #keys{margin:0 0 4px}.theater #keys button{padding-right:8px;pointer-events:auto}.theater #legend .sm{color:#fff}
+.theater .sm,.theater #list button,.theater #log,.theater .pl,.theater .bar{font-size:.88em}.theater h2{font-size:1.1em}.theater button,.theater select{min-height:max(44px,2.6em)}
+@media(max-aspect-ratio:1/1){.theater{font-size:clamp(15px,1.7vw,26px)}.theater main{margin:54vh 0 0}.theater .map{width:100%;height:54vh;bottom:auto;z-index:4}.theater .info{position:static}}
+/* スマホには大画面モードのボタンを出さない（使用中に小さくなったときは、終わるボタンとして残す） */
+@media(pointer:coarse) and (max-width:599px),(pointer:coarse) and (max-height:479px){body:not(.theater) #theater{display:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>痕跡推理 対戦版</h1>
+<div id="setup">
+<label for="s-players">参加人数<select id="s-players"><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select></label>
+<label for="s-humans">そのうち人間<select id="s-humans"></select></label>
+<label for="s-level">コンピューター<select id="s-level"><option value="0">やさしい</option><option value="1">ふつう</option><option value="2">つよい</option></select></label>
+<label for="s-adv">条件<select id="s-adv"><option value="0">通常（23種類）</option><option value="1">上級（48種類）</option></select></label>
+<button id="new" class="main" type="button">この設定で新しく始める</button>
+<button id="online" type="button" hidden>友達とオンライン対戦</button>
+</div>
+<section id="net" class="box" hidden></section>
+<section id="end" hidden tabindex="-1"></section>
+<div class="play">
+<section class="info">
+<div id="veil" hidden></div>
+<p id="own"></p>
+<div id="players"></div>
+<p id="msg" role="status"></p>
+</section>
+<section class="map">
+<div id="bar" role="group" aria-label="地図の見え方">
+<button id="v3" type="button">3D</button><button id="v2" type="button">2D</button>
+<span id="cams"><button type="button" data-v="top">真上</button><button type="button" data-v="slant">ななめ</button><button type="button" data-v="low">低い視点</button><button type="button" data-v="left" aria-label="左に回す">⟲</button><button type="button" data-v="right" aria-label="右に回す">⟳</button><button type="button" data-v="in" aria-label="近づく">＋</button><button type="button" data-v="out" aria-label="離れる">－</button></span>
+<button id="menu" type="button" hidden>設定</button><button id="theater" type="button">大画面モード</button>
+</div>
+<div id="stage" hidden><p id="load">3Dの地図を準備しています…</p></div>
+<div id="wrap"><svg id="map" viewBox="0 0 372 330" tabindex="0" role="application" aria-label="地図。矢印キーでマスを選べます"><g id="land"></g><g id="over"></g></svg></div>
+<div id="legend"><span id="keys"></span><p class="sm">丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。<span id="leg3">ドラッグで回る、2本指かホイールで拡大、2本指か右ドラッグで移動。</span></p></div>
+</section>
+<section class="act"><div id="cell" aria-live="polite"></div></section>
+<section class="side">
+<div class="box" id="notes"></div>
+<div class="box"><h2>これまでの動き</h2><ol id="log"></ol></div>
+<details><summary>遊び方</summary><ol>
+<li>地図のどこか1マスに、モンスターがいます。全員が居場所の条件を1つずつ、秘密で持っています。同じ条件の人はいません。</li>
+<li>全員の条件に合うマスは、108マスのうち1つだけです。始める前にプログラムが全マスを数えて確かめています。</li>
+<li>最初に、全員が「自分の条件に合わないマス」へ✕を2つ置きます。</li>
+<li>手番では、質問か探索のどちらかをします。</li>
+<li><strong>質問</strong>：マスと相手を選びます。相手は、自分の条件に合えば○、合わなければ✕を置きます。✕だったら、質問した人も自分の条件に合わないマスへ✕を1つ置きます。</li>
+<li><strong>探索</strong>：自分の条件に合うマスを選びます。ほかの人が順番に○か✕を置き、全員○なら勝ちです。✕が出たら失敗で、探索した人も✕を1つ置きます。</li>
+<li>✕があるマスは、答えではないので質問も探索もできません。</li>
+</ol>
+<p>「○マス以内」は、そのマス自身も含みます。質問や探索をすると、自分の条件のヒントも相手に渡ります。</p></details>
+<details><summary>条件の種類</summary><ul>
+<li>地形2種類のどちらか</li><li>ある地形から1マス以内</li><li>どちらかの縄張りから1マス以内</li><li>角獣、または翼獣の縄張りから2マス以内</li><li>祠、または塔から2マス以内</li><li>ある色の建物から3マス以内</li><li>上級では、黒い建物と、それぞれを否定した条件が加わります</li></ul></details>
+</section>
+</div>
+</main>
+<script src="hunt-logic.js"></script>
+<script src="hunt-monsters.js"></script>
+<script src="hunt-net.js"></script>
+<script>
+{
+const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
+const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
+const TC = { 森: '#3c9a4e', 山: '#b3b8c2', 海: '#1c78d0', 砂漠: '#f8cf62', 沼地: '#76528f' };
+const BC = { 金: '#f2b705', 緑: '#0c7a3d', 紫: '#7b2fb0', 黒: '#15181a' };
+// 地形の絵（マスの中心が原点）
+const SYM = {
+  森: '<path d="M-7-5-13 6h4l-5 6h14l-5-6h4zM6-8-1 4h4l-6 8H15L9 4h4z" fill="#14532b"/><path d="M6-8-1 4h4l-6 8h9z" fill="#1f7040"/>',
+  山: '<path d="M-15 12-5-7 2 4 6-2 15 12z" fill="#5c6170"/><path d="M-5-7-9.2 1l3-1.6L-4.4 1l2-2.2L-.4 0zM6-2 3.6 1.6 6 .8 8.6 2z" fill="#fff"/>',
+  海: '<path d="M-14-2q3.5-5 7 0t7 0 7 0 7 0M-14 5q3.5-5 7 0t7 0 7 0 7 0M-10 12q3.3-5 6.7 0t6.6 0 6.7 0" fill="none" stroke="#bfe6ff" stroke-width="2.4" stroke-linecap="round"/>',
+  砂漠: '<path d="M-17 9Q-8 0 1 7T17 5L10 17H-10z" fill="#e2a43c"/><path d="M0 9V-7M0 3H-6V-3M0 1H6V-5" fill="none" stroke="#2c7d46" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  沼地: '<ellipse cx="0" cy="8" rx="13" ry="5" fill="#4a2f63"/><path d="M-5 8V-3M4 8V-7" stroke="#c9dd85" stroke-width="2.2"/><path d="M-5-5v5M4-9v5" stroke="#3a1f12" stroke-width="4.4" stroke-linecap="round"/>'
+};
+// 建物と獣の絵（2Dの地図と説明で共用）
+const ART = {
+  祠: k => `<path d="M-13-9.5Q0-7.6 13-9.5L12-5.6H-12zM-10.5-2.6H10.5V.2H-10.5zM-8.4-5.6H-5V10H-8.4zM5-5.6H8.4V10H5zM-1.4-5.6H1.4V-2.6H-1.4z" fill="${k}" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"/><path d="M-13.4-10.6Q0-8.6 13.4-10.6" fill="none" stroke="#14201f" stroke-width="1.5"/>`,
+  塔: k => `<path d="M-7.5-10.5H-4.2V-8H-1.6V-10.5H1.6V-8H4.2V-10.5H7.5V-4.4H5.2L6.6 10H-6.6L-5.2-4.4H-7.5z" fill="${k}" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"/><path d="M-1.8 10V5.6a1.8 1.8 0 0 1 3.6 0V10zM-1.1-2.4h2.2V1h-2.2z" fill="#14201f"/>`,
+  角獣: () => '<path d="M-5.5-3Q-12-5-10.5-12-7-7-2.5-6.5H2.5Q7-7 10.5-12 12-5 5.5-3L4 6Q0 11-4 6z" fill="#a32017" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/><path d="M-3-.6l2 1M3-.6l-2 1M-1.4 6.4h.1M1.4 6.4h.1" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
+  翼獣: () => '<path d="M0-5Q2-9 5-6.6L3.4-3.4Q9-9.5 14-6.5 10.5-4.6 10 0 7-1 5 2 3 2.4 1.6 4L3 9.5 0 7.6-3 9.5-1.6 4Q-3 2.4-5 2-7-1-10 0-10.5-4.6-14-6.5-9-9.5-3.4-3.4-2-4.6 0-5z" fill="#fff" stroke="#1d3d6b" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>'
+};
+const SPOT = { ...Object.fromEntries(H.TERRAINS.map(t => [t, i => z.map.terrain[i] === t])), 祠: i => z.map.build[i] && z.map.build[i].type === '祠', 塔: i => z.map.build[i] && z.map.build[i].type === '塔', 角獣: i => z.map.beast[i] === '角獣', 翼獣: i => z.map.beast[i] === '翼獣' };
+const litSet = () => spot ? H.ALL.map(i => !!SPOT[spot](i)) : hl === null ? null : z.pool[hl].set;
+const cx = i => 21 + 30 * H.col(i), cy = i => 18 + 34.64 * (H.row(i) + (H.col(i) & 1) / 2);
+const LINE = { 角獣: { band: '#fff', line: '#e0140f' }, 翼獣: { band: '#0b1424', line: '#fff', dash: 1 } };
+const corner = (i, k, r) => [cx(i) + r * Math.cos(k * Math.PI / 3), cy(i) + r * Math.sin(k * Math.PI / 3)];
+const hex = (i, r) => [0, 1, 2, 3, 4, 5].map(k => corner(i, k, r).map(v => v.toFixed(1)).join()).join(' ');
+
+let z, g, sel = null, hl = null, spot = null, review = null, tab = null, msg = '', tone = '', timer = null, big = false;
+let net = null, net0 = null, busy = false; // オンライン対戦の状態、部屋に入る前の画面、送信中か
+const save = () => { if (g.online) { keepNet(); return; } try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) { /* 保存なしで遊ぶ */ } };
+const say = (t, k = '') => { msg = t; tone = k; };
+const cur = () => g.turn % g.players;
+const human = p => p < g.humans && !(g.cpu && g.cpu[p]);
+const name = p => g.online ? (human(p) ? `${PN[p]}・${g.names[p]}` : `${PN[p]}（CPU）`) : PN[p] + (human(p) ? (g.humans === 1 ? '（あなた）' : 'の人') : '（CPU）');
+const myTurn = () => !g.done && human(cur()) && g.viewer === cur();
+const log = t => g.log.unshift(t);
+const ox = yes => yes ? '○' : '✕';
+
+function begin(o) {
+  g = { ...o, marks: [], turn: 0, phase: 'setup', notes: Array.from({ length: o.humans }, () => ({})), auto: false, log: [], seen: 0, done: false, viewer: o.humans === 1 ? 0 : null, ...o.extra }; delete g.extra;
+  z = H.makePuzzle(g.seed, g.players, g.adv);
+  sel = hl = tab = spot = null;
+  $('end').hidden = true; land(); step();
+}
+const guide = () => g.phase === 'setup' ? `最初の準備です（${Math.floor(g.turn / g.players) + 1}つ目）。あなたの条件に合わないマスを選んで、✕を置いてください。`
+  : g.phase === 'cube' ? '✕が出たので、あなたも条件に合わないマスを1つ選んで✕を置きます。' : 'あなたの番です。マスを選んで、質問か探索をしてください。';
+
+// 手番の進行
+function step() {
+  clearTimeout(timer);
+  const p = cur();
+  if (!g.done) {
+    if (!human(p)) timer = setTimeout(cpu, g.phase === 'setup' ? 250 : 1300);
+    else if (g.phase !== 'act' && !H.cubeSpots(z, g.marks, p).length) { next(); return; }
+  }
+  save(); cast(); draw();
+}
+function next() {
+  const was = cur();
+  g.turn++;
+  g.phase = g.turn < g.players * 2 ? 'setup' : 'act';
+  if (g.online) { if (was === g.viewer) { g.seen = g.marks.length; sel = null; } step(); return; }
+  if (human(was)) { g.seen = g.marks.length; if (g.humans > 1) { g.viewer = null; hl = tab = null; } }
+  sel = null;
+  if (human(cur()) && g.humans === 1) say((g.phase === 'act' && g.log[0] ? g.log.slice(0, g.players - 1).reverse().join('\n') + '\n' : '') + guide());
+  step();
+}
+function cube(p, c) {
+  if (c !== null) { g.marks.push({ p, c, yes: false }); log(`${name(p)}が${H.cellName(c)}に✕を置いた`); }
+}
+function doAsk(p, target, c) {
+  const yes = H.ask(z, g.marks, target, c);
+  log(`${name(p)}が${name(target)}に${H.cellName(c)}を質問 → ${ox(yes)}`);
+  return yes;
+}
+const addBook = id => { if (!book().includes(id)) try { localStorage.setItem(BOOK, JSON.stringify([...book(), id])); } catch (e) { /* 保存できなくても遊べる */ } };
+function doSearch(p, c) {
+  const r = H.search(z, g.marks, p, c);
+  log(`${name(p)}が${H.cellName(c)}を探索 → ${r.replies.map(x => PN[x.p] + ox(x.yes)).join(' ')}`);
+  if (r.win) {
+    const m = Monsters.pick(z); g.done = true; g.winner = p; say(`${name(p)}が${H.cellName(c)}で${m.name}を見つけました！`, 'good');
+    if (g.online ? p === g.viewer : human(p)) addBook(m.id);
+  }
+  return r;
+}
+function cpu() {
+  const p = cur(), rng = Math.random;
+  if (g.done || human(p)) return;
+  if (g.phase !== 'act') { cube(p, H.cpuCube(z, g.marks, p, g.level, rng)); next(); return; }
+  const m = H.cpuTurn(z, g.marks, p, g.level, rng);
+  const ok = m.type === 'ask' ? doAsk(p, m.p, m.c) : doSearch(p, m.c).win;
+  if (g.done) { finish(); return; }
+  if (!ok) cube(p, H.cpuCube(z, g.marks, p, g.level, rng));
+  if (g.humans > 1 || !human((g.turn + 1) % g.players)) say(g.log[ok ? 0 : 1] || g.log[0]);
+  next();
+}
+function act(kind, target) {
+  if (!myTurn() || sel === null) return;
+  hl = spot = null;
+  if (net && net.role === 'guest') {
+    if (busy) return;
+    busy = true; setTimeout(() => { if (busy) { busy = false; draw(); } }, 6000);
+    net.line.send({ t: 'act', no: g.no, turn: g.turn, phase: g.phase, kind, target, c: sel }); if (kind === 'ask') tab = target; draw(); return;
+  }
+  play(cur(), kind, target, sel);
+}
+function play(p, kind, target, c) {
+  const mine = !g.online || p === g.viewer;
+  if (kind === 'cube') { cube(p, c); say(`${H.cellName(c)}に✕を置きました。`); next(); return; }
+  const ok = kind === 'ask' ? doAsk(p, target, c) : doSearch(p, c).win;
+  if (g.done) { finish(); return; }
+  if (mine && kind === 'ask') tab = target;
+  if (ok) { say(`${name(target)}は${H.cellName(c)}に○。条件に合うそうです。`); next(); return; }
+  g.phase = 'cube'; if (mine) sel = null;
+  if (!H.cubeSpots(z, g.marks, p).length) { next(); return; }
+  say(`${g.log[0]}\n${guide()}`, 'bad'); step();
+}
+function finish() { hl = spot = null; sel = z.target; save(); cast(); draw(); $('end').focus({ preventScroll: true }); $('end').scrollIntoView({ block: 'start' }); }
+
+// 地図（変わらない部分）
+function land() {
+  const m = z.map;
+  let s = '';
+  for (const i of H.ALL) s += `<polygon points="${hex(i, 20)}" fill="${TC[m.terrain[i]]}" stroke="#0f3238" stroke-width="1.2"/><g transform="translate(${cx(i)} ${cy(i) + 4}) scale(.5)">${m.build[i] ? '' : SYM[m.terrain[i]]}</g>`;
+  // 縄張りの線。どの地形の色の上でも見えるよう、縁取りの帯を先に敷く（角獣＝白帯に赤い線、翼獣＝黒帯に白い点線）
+  let band = '', line = '';
+  for (const i of H.ALL) if (m.beast[i]) for (let k = 0; k < 6; k++) {
+    const mx = cx(i) + 34.64 * Math.cos((k + .5) * Math.PI / 3), my = cy(i) + 34.64 * Math.sin((k + .5) * Math.PI / 3);
+    if (H.NEAR[i].some(n => Math.hypot(cx(n) - mx, cy(n) - my) < 5 && m.beast[n] === m.beast[i])) continue;
+    const d = `<path d="M${corner(i, k, 17.4)}L${corner(i, k + 1, 17.4)}" `, L = LINE[m.beast[i]];
+    band += `${d}stroke="${L.band}" stroke-width="4.6" stroke-linecap="round"/>`;
+    line += `${d}stroke="${L.line}" stroke-width="2.4" ${L.dash ? 'stroke-dasharray="3.4 2.4" stroke-dashoffset="-1.2"' : 'stroke-linecap="round"'}/>`;
+  }
+  s += band + line;
+  for (const i of H.ALL) {
+    const b = m.build[i];
+    if (b) s += `<g transform="translate(${cx(i)} ${cy(i) + 4.6}) scale(.74)">${ART[b.type](BC[b.color])}</g>`;
+    s += `<text x="${cx(i)}" y="${cy(i) - 9.4}" font-size="6.4" font-weight="700" text-anchor="middle" fill="#0a1d20" stroke="#fff" stroke-width="1.4" paint-order="stroke">${H.cellName(i)} ${m.terrain[i][0]}</text>`;
+  }
+  // 縄張りごとに、獣の絵を1つ
+  const left = new Set(H.ALL.filter(i => m.beast[i]));
+  while (left.size) {
+    const grp = [left.values().next().value]; left.delete(grp[0]);
+    for (let k = 0; k < grp.length; k++) H.NEAR[grp[k]].forEach(n => { if (m.beast[n] === m.beast[grp[0]] && left.delete(n)) grp.push(n); });
+    const mx = grp.reduce((a, c) => a + cx(c), 0) / grp.length, my = grp.reduce((a, c) => a + cy(c), 0) / grp.length, free = grp.filter(c => !m.build[c]);
+    const c = (free.length ? free : grp).sort((a, b) => Math.hypot(cx(a) - mx, cy(a) - my) - Math.hypot(cx(b) - mx, cy(b) - my))[0];
+    s += `<polygon points="${[0, 1, 2, 3].map(k => corner(c, k, 15).join()).join(' ')}" fill="${TC[m.terrain[c]]}"/><g transform="translate(${cx(c)} ${cy(c) + 5}) scale(.6)">${ART[m.beast[c]]()}</g>`;
+  }
+  $('land').innerHTML = s;
+}
+const mark = (m, fresh) => {
+  const a = (-15 + m.p * 52.5) * Math.PI / 180, x = cx(m.c) + 11.3 * Math.cos(a), y = cy(m.c) + 10.6 * Math.sin(a) + 1;
+  const ring = fresh ? 'stroke="#19f0ff" stroke-width="2.4"' : 'stroke="#0a1d20" stroke-width="1.5"';
+  return m.yes ? `<circle cx="${x}" cy="${y}" r="4.6" fill="${PC[m.p]}" ${ring}/>`
+    : `<rect x="${x - 4.4}" y="${y - 4.4}" width="8.8" height="8.8" fill="${PC[m.p]}" ${ring}/><path d="M${x - 2.4} ${y - 2.4}l4.8 4.8m0-4.8l-4.8 4.8" stroke="#0a1d20" stroke-width="1.5"/>`;
+};
+
+function el(tag, text, cls) { const x = document.createElement(tag); x.textContent = text || ''; x.className = cls || ''; return x; }
+function button(text, fn, cls, off, id) { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; b.disabled = !!off; if (id) b.id = id; return b; }
+
+function near(c, hit) { let d = 99; H.ALL.forEach(i => { if (hit(i)) d = Math.min(d, H.dist(c, i)); }); return d; }
+function drawCell() {
+  const box = $('cell'); box.replaceChildren();
+  if (sel === null) { box.append(el('p', '地図のマスを選ぶと、ここに説明と行動が出ます。', 'sm')); if (!want3) box.append(row([zoom()])); return; }
+  const m = z.map, c = sel, b = m.build[c], here = g.marks.filter(x => x.c === c);
+  box.append(el('h2', `${H.cellName(c)}：${m.terrain[c]}${m.beast[c] ? '・' + m.beast[c] + 'の縄張り' : ''}${b ? `・${b.color}色の${b.type}` : ''}`));
+  box.append(el('p', here.length ? '置かれた答え：' + here.map(x => PN[x.p] + ox(x.yes)).join(' ') : 'まだ誰の答えもありません。', 'sm'));
+  const D = [...H.TERRAINS.map(t => [t, i => m.terrain[i] === t]), ...H.BEASTS.map(t => [t, i => m.beast[i] === t]), ...H.BUILDS.map(t => [t, i => m.build[i] && m.build[i].type === t]),
+    ...H.COLORS.slice(0, g.adv ? 4 : 3).map(k => [k + 'の建物', i => m.build[i] && m.build[i].color === k])];
+  box.append(el('p', '一番近いものまでの距離：' + D.map(([t, f]) => t + near(c, f)).join('、'), 'sm'));
+  const acts = [];
+  if (myTurn() && !busy) {
+    const me = cur();
+    if (g.phase === 'act') {
+      for (let k = 1; k < g.players; k++) { const p = (me + k) % g.players; acts.push(button(`${PN[p]}に質問`, () => act('ask', p), '', !H.canAsk(g.marks, p, c), 'ask' + p)); }
+      const no = H.blocked(g.marks, c), fit = H.fits(z, me, c);
+      acts.push(button('ここを探索', () => act('search'), 'main', no || !fit, 'search'));
+      if (no) box.append(el('p', '✕があるので、ここは答えではありません。', 'sm'));
+      else if (!fit) box.append(el('p', 'あなたの条件に合わないマスなので、探索はできません。', 'sm'));
+    } else {
+      const ok = H.cubeSpots(z, g.marks, me).includes(c);
+      acts.push(button('ここに✕を置く', () => act('cube'), 'main', !ok, 'cube'));
+      if (!ok) box.append(el('p', H.fits(z, me, c) ? 'あなたの条件に合うマスなので、✕は置けません。' : 'ここにはもう✕があります。', 'sm'));
+    }
+  }
+  if (!want3) acts.push(zoom()); if (acts.length) box.append(row(acts));
+}
+const row = list => { const d = el('div', '', 'row'); d.append(...list); return d; };
+const zoom = () => button(big ? '地図を元の大きさに' : '地図を拡大', () => { big = !big; $('map').classList.toggle('big', big); draw();
+  if (big && sel !== null) $('wrap').scrollLeft = cx(sel) / 372 * $('map').clientWidth - $('wrap').clientWidth / 2; }, '', false, 'zoom');
+
+function drawNotes() {
+  const box = $('notes'), v = g.viewer;
+  box.replaceChildren(el('h2', '推理メモ'));
+  if (v === null) { box.append(el('p', '手番の人が画面を開くと表示されます。', 'sm')); return; }
+  const others = H.ALL.slice(0, g.players).filter(p => p !== v);
+  if (tab === null || tab === v) tab = others[0];
+  const note = g.notes[v], own = z.clues[v], real = H.candidates(z, g.marks, tab, own);
+  const gone = g.auto ? z.pool.map((_, k) => k).filter(k => k !== own && !real.includes(k)) : note[tab] || [];
+  box.append(el('p', '相手ごとに分けて推理します。まず相手を選んでください。', 'sm'));
+  box.append(row(others.map(p => { const b = button(name(p), () => { tab = p; hl = null; draw(); }, '', false, 'tab' + p); b.setAttribute('aria-pressed', p === tab); return b; })));
+  const ans = g.marks.filter(m => m.p === tab);
+  const info = el('p', `${name(tab)}が置いた駒：${ans.map(m => `${H.cellName(m.c)}（${z.map.terrain[m.c]}）${ox(m.yes)}`).join('、') || 'まだなし'}`); info.style.marginTop = '8px'; box.append(info);
+  const auto = button(g.auto ? '自動で外す：オン' : '自動で外す：オフ', () => { g.auto = !g.auto; review = null; save(); draw(); }, '', false, 'auto'); auto.setAttribute('aria-pressed', g.auto);
+  // 見直しの結果は、押したときのメモと駒のままの間だけ出す（古い結果を残さない）
+  const now = JSON.stringify([g.seed || g.no, v, tab, g.marks.length, gone]);
+  const check = button('メモを見直す', () => {
+    const miss = z.pool.map((_, k) => k).filter(k => k !== own && !real.includes(k) && !gone.includes(k)).length, wrong = gone.filter(k => real.includes(k)).length;
+    review = { now, kind: wrong ? 'bad' : miss ? '' : 'good', text: !wrong && !miss ? '✓ 今ある駒から外せる条件は、全部正しく外せています。'
+      : [wrong ? `外しすぎ：${wrong}個。まだ可能性がある条件を外しています。` : '', miss ? `外し忘れ：${miss}個。駒と合わない条件がまだ残っています。` : ''].filter(Boolean).join('\n') }; draw();
+  }, '', false, 'check');
+  box.append(row(g.auto ? [auto] : [check, auto]));
+  const res = el('p', g.auto ? '駒と合わない条件は、全部自動で外れています。見直しはいりません。オフにすると、自分で付けたメモに戻ります。' : review && review.now === now ? review.text : '', g.auto ? '' : review ? review.kind : '');
+  res.id = 'review'; res.setAttribute('role', 'status'); box.append(res);
+  const left = z.pool.length - 1 - gone.length;
+  const cnt = el('p', `${name(tab)}の条件は、この中のどれか1つ（残り${left}個）。文字を押すと合うマスが光ります。違うと分かったら、右のチェックを外します。`, 'sm'); cnt.style.marginTop = '8px'; box.append(cnt);
+  const ul = el('ul'); ul.id = 'list';
+  z.pool.forEach((q, k) => {
+    if (k === own) return;
+    const li = el('li'), off = gone.includes(k);
+    const b = button(q.text, () => { spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) document.querySelector('.map').scrollIntoView({ block: 'start' }); }, (off ? 'gone' : '') + (hl === k ? ' on' : ''), false, 'n' + k);
+    const x = button('', () => { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); }, off ? 'x off' : 'x', g.auto, 'x' + k); x.setAttribute('role', 'checkbox'); x.setAttribute('aria-checked', !off);
+    x.setAttribute('aria-label', q.text + 'を候補に残す');
+    li.append(b, x); ul.append(li);
+  });
+  box.append(ul);
+}
+
+// 見つけたモンスターの紹介と図鑑（人間が勝ったときだけ図鑑に載る）
+const BOOK = 'trace_hunt_book';
+const book = () => { try { const b = JSON.parse(localStorage.getItem(BOOK)); return Array.isArray(b) ? b : []; } catch (e) { return []; } };
+const portrait = (m, cls = '') => `<svg class="${cls}" viewBox="-21 -21 42 42" aria-hidden="true"><circle r="20.5" fill="${TC[m.at]}"/><circle r="20.5" fill="#fff" opacity=".45"/>${m.art}</svg>`;
+function monsterCard() {
+  const m = Monsters.pick(z), got = book(), box = el('div', '', 'found'), t = el('div'), row2 = el('div', '', 'book');
+  box.innerHTML = portrait(m); t.append(el('b', m.name), el('p', m.text)); box.append(t);
+  row2.append(el('span', `図鑑 ${Monsters.LIST.filter(x => got.includes(x.id)).length}/${Monsters.LIST.length}`));
+  Monsters.LIST.forEach(x => { const s = el('span', '', got.includes(x.id) ? '' : 'no'); s.innerHTML = portrait(x); s.title = got.includes(x.id) ? x.name : `まだ見つけていない（${x.at}）`; s.setAttribute('role', 'img'); s.setAttribute('aria-label', s.title); row2.append(s); });
+  const d = el('div'); d.append(box, row2); if (g.online ? g.winner !== g.viewer : g.winner >= g.humans) d.append(el('p', '自分で見つけると、図鑑に載ります。', 'sm')); return d;
+}
+function drawEnd() {
+  const box = $('end'); box.hidden = !g.done;
+  if (!g.done) return;
+  box.replaceChildren(el('h2', `${name(g.winner)}の勝ち`), el('p', `${H.cellName(z.target)}（${z.map.terrain[z.target]}）にいました。${Math.max(1, g.turn - g.players * 2 + 1)}手番で決着。`), monsterCard());
+  const h = el('h2', '条件を重ねると、本当に1マスになる'); h.style.cssText = 'font-size:18px;margin-top:12px'; box.append(h);
+  const bars = [['地図全体', 108]];
+  z.clues.forEach((k, p) => bars.push([`${PN[p]}：${z.pool[k].text}`, H.common(z.pool, z.clues.slice(0, p + 1)).length]));
+  bars.forEach(([t, n]) => { const d = el('div', '', 'bar'), w = el('span'), b = el('b'); b.style.width = Math.max(1, n / 108 * 100) + '%'; w.append(b); d.append(el('span', t), w, el('span', n + 'マス')); box.append(d); });
+  const t = el('p', '振り返り：決め手になった答えはどれでしたか？「もし○○なら△△のはず。でも違った。だから○○ではない」の形で、1つ言葉にしてみましょう。'); t.style.margin = '12px 0'; box.append(t);
+  if (!g.online) box.append(button('もう一度遊ぶ', fresh, 'main', false, 'again'));
+  else if (net && net.role === 'host') box.append(button('同じメンバーでもう一戦', startNet, 'main', false, 'again'));
+  else box.append(el('p', '次の対戦は、部屋を作った人が始めます。このままお待ちください。'));
+}
+
+function draw() {
+  if (!g) return;
+  const id = document.activeElement && document.activeElement.id, v = g.viewer, p = cur();
+  $('own').hidden = false;
+  $('own').textContent = v === null ? '条件は、手番の人が画面を開くと表示されます。' : 'あなたの条件：';
+  if (v !== null) {
+    const t = el('span', 'あなたの条件：'); t.append(el('strong', z.pool[z.clues[v]].text));
+    const b = button('地図で光らせる', () => { spot = null; hl = hl === z.clues[v] ? null : z.clues[v]; draw(); }, '', false, 'ownmap'); b.setAttribute('aria-pressed', hl === z.clues[v] && !spot);
+    $('own').replaceChildren(t, b);
+  }
+  $('keys').replaceChildren(...Object.keys(SPOT).map(k => {
+    const b = button('', () => { hl = null; spot = spot === k ? null : k; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
+    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(.8)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k + (k.endsWith('獣') ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります'; b.setAttribute('aria-pressed', spot === k); return b;
+  }));
+  const veil = !g.online && !g.done && human(p) && v !== p;
+  $('veil').hidden = !veil;
+  if (veil) $('veil').replaceChildren(el('h2', `${PN[p]}の人の番です`), el('p', '端末を渡してください。条件とメモは、ほかの人に見せないようにします。'),
+    button(`${PN[p]}の人が画面を開く`, () => { g.viewer = p; say(guide()); save(); draw(); }, '', false, 'open'));
+  $('players').replaceChildren(...PC.slice(0, g.players).map((c, i) => { const d = el('span', '', 'pl' + (!g.done && i === p ? ' now' : '')), k = el('i'); k.style.background = c; d.append(k, name(i) + (g.online && i === v ? '（あなた）' : '') + (!g.done && i === p ? ' 手番' : '') + (g.online && human(i) && g.on && g.on[i] === false ? ' 切断中' : '')); return d; }));
+  if (g.online) { const [t, k] = status(); $('msg').textContent = t; $('msg').className = k; drawNet(); document.title = (myTurn() ? '● あなたの番 ' : '') + TITLE; }
+  else { $('msg').textContent = veil ? (g.log[0] || '最初の準備をします。') : msg || guide(); $('msg').className = veil ? '' : tone; }
+  let s = '';
+  const lit = litSet();
+  if (lit) H.ALL.forEach(i => { if (!lit[i]) s += `<polygon points="${hex(i, 20)}" fill="#08252a" opacity=".72"/>`; });
+  g.marks.forEach((m, i) => { s += mark(m, i >= g.seen && g.turn >= g.players * 2 && !g.done); });
+  if (sel !== null) s += `<polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="7" class="glow"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="5.4"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
+  $('over').innerHTML = s;
+  drawCell(); drawNotes(); drawEnd(); sync3();
+  $('log').replaceChildren(...(g.log.length ? g.log.map(t => el('li', t)) : [el('li', 'まだありません')]));
+  if (id && $(id)) $(id).focus({ preventScroll: true });
+}
+
+$('map').addEventListener('click', e => {
+  const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform($('map').getScreenCTM().inverse());
+  const c = H.ALL.reduce((a, i) => Math.hypot(cx(i) - x, cy(i) - y) < Math.hypot(cx(a) - x, cy(a) - y) ? i : a, 0);
+  if (Math.hypot(cx(c) - x, cy(c) - y) < 21) { sel = c; draw(); }
+});
+const keys = e => {
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -12, ArrowDown: 12 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const n = sel === null ? 0 : sel + d;
+  if (n >= 0 && n < H.N && (Math.abs(d) > 1 || sel === null || H.row(n) === H.row(sel))) { sel = n; draw(); }
+};
+$('map').addEventListener('keydown', keys);
+
+// ---- 見え方：3D／2D と大画面モード ----
+const VK = 'trace_hunt_view';
+let view3 = null, want3 = innerWidth >= 700, loading = false;
+try { const v = localStorage.getItem(VK); if (v) want3 = v === '3'; } catch (e) { /* 既定のまま */ }
+const script = src => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ng; document.head.append(s); });
+let built = null;
+function sync3() {
+  if (!view3 || !want3 || !g) return;
+  if (built !== z) { view3.build(z); built = z; }
+  view3.update({ marks: g.marks, fresh: i => i >= g.seen && g.turn >= g.players * 2 && !g.done, sel, lit: litSet(), target: g.done ? z.target : null, monster: g.done ? Monsters.pick(z).id : null, map: z.map });
+}
+async function show(is3, keep) {
+  want3 = is3;
+  if (keep) try { localStorage.setItem(VK, is3 ? '3' : '2'); } catch (e) { /* 保存なし */ }
+  $('v3').setAttribute('aria-pressed', is3); $('v2').setAttribute('aria-pressed', !is3);
+  $('stage').hidden = !is3; $('wrap').hidden = is3; $('cams').hidden = !is3; $('leg3').hidden = !is3;
+  if (view3) view3.active(is3);
+  if (is3 && !view3 && !loading) {
+    loading = true;
+    try {
+      if (!window.THREE) await script('lib/three.min.js');
+      if (!window.Hunt3D) await script('hunt3d.js');
+      await new Promise(r => setTimeout(r, 30));
+      view3 = window.Hunt3D.create($('stage'), c => { sel = c; draw(); });
+      view3.canvas.addEventListener('keydown', keys); $('stage').view3 = view3;
+      sync3(); $('load').hidden = true; view3.active(want3); pads();
+    } catch (e) { console.warn(e); view3 = null; show(false); say('この端末では3Dの地図を表示できないので、2Dで続けます。'); }
+    loading = false;
+  }
+  draw();
+}
+$('v3').onclick = () => show(true, true);
+$('v2').onclick = () => show(false, true);
+$('cams').onclick = e => { const v = e.target.dataset.v; if (v && view3) view3.view(v); };
+function pads() { if (!view3) return; const t = document.body.classList.contains('theater'); view3.pad(t ? $('bar').offsetHeight + 18 : 0, t ? $('legend').offsetHeight + 14 : 0); }
+addEventListener('resize', pads);
+function theater(v) {
+  document.body.classList.toggle('theater', v); document.body.classList.remove('menu');
+  $('theater').textContent = v ? '大画面を終わる' : '大画面モード'; $('theater').setAttribute('aria-pressed', v); $('menu').hidden = !v; scrollTo(0, 0); pads();
+}
+$('theater').onclick = () => {
+  const v = !document.body.classList.contains('theater'); theater(v);
+  // 全画面にできない場所でも、配置だけは大画面用になる
+  try { const p = v ? document.documentElement.requestFullscreen() : document.fullscreenElement && document.exitFullscreen(); if (p) p.catch(() => {}); } catch (e) { /* 対応していない */ }
+};
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) theater(false); });
+$('menu').onclick = () => { document.body.classList.toggle('menu'); scrollTo(0, 0); };
+function humansMenu(keep) {
+  const n = +$('s-players').value, want = Math.min(keep || +$('s-humans').value || 1, n);
+  $('s-humans').replaceChildren(...Array.from({ length: n }, (_, i) => { const o = el('option', i ? `${i + 1}人（交代で使う）` : '1人'); o.value = i + 1; return o; }));
+  $('s-humans').value = want;
+}
+const opts = () => ({ players: +$('s-players').value, humans: +$('s-humans').value, level: +$('s-level').value, adv: $('s-adv').value === '1' });
+function fresh() { document.body.classList.remove('menu'); say(''); begin({ seed: 1 + Math.floor(Math.random() * 999999), ...opts() }); }
+$('s-players').onchange = () => humansMenu();
+$('new').onclick = fresh;
+
+// ---- オンライン対戦 ----
+// 進行役の端末だけが問題の全体を持つ。友達には、地図・駒・本人の条件だけを送り、答えは決着してから送る。
+const NK = 'trace_hunt_net', TITLE = document.title;
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存なし */ } return null; };
+const nick = v => String(v || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, '').trim().slice(0, 8);
+const canOnline = /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname);
+const roomOf = () => (/^#room=([a-z0-9]{12})$/.exec(location.hash) || [])[1] || null;
+const linkOf = () => location.href.split('#')[0] + '#room=' + net.code;
+function keepNet() { if (!net) return; const { role, code, token, opt, no } = net; store(NK, { role, code, token, opt, no, at: Date.now(), g, seed: g && g.seed, members: role === 'host' ? net.members.map(m => ({ token: m.token, name: m.name, host: m.host })) : undefined }); }
+const member = token => net.members.find(m => m.token === token);
+const packMap = m => ({ t: m.terrain.map(x => H.TERRAINS.indexOf(x)).join(''), b: m.beast.map(x => H.BEASTS.indexOf(x) + 1).join(''), h: m.build.map((x, i) => x ? [i, H.BUILDS.indexOf(x.type), H.COLORS.indexOf(x.color)] : null).filter(Boolean) });
+function openMap(o) {
+  const terrain = H.ALL.map(i => H.TERRAINS[+String(o.t)[i]]), beast = H.ALL.map(i => H.BEASTS[+String(o.b)[i] - 1] || null), build = Array(H.N).fill(null);
+  o.h.forEach(([i, t, c]) => { if (H.BUILDS[t] && H.COLORS[c] && i in build) build[i] = { type: H.BUILDS[t], color: H.COLORS[c] }; });
+  if (terrain.some(t => !t)) throw new Error('地図を読めません');
+  return { terrain, beast, build };
+}
+function status() {
+  if (busy) return ['送っています…', ''];
+  const last = g.log[0] || '';
+  if (g.done) return [last + `\n${name(g.winner)}がモンスターを見つけました！`, 'good'];
+  if (myTurn()) return [(g.phase === 'cube' ? last + '\n' : g.phase === 'act' ? g.log.slice(0, g.players - 1).reverse().join('\n') + '\n' : '') + guide(), g.phase === 'cube' ? 'bad' : 'good'];
+  const p = cur(), off = human(p) && g.on && g.on[p] === false;
+  return [(last ? last + '\n' : '') + (off ? `${name(p)}の接続が切れています。戻るのを待っています…` : `${name(p)}の番です。待っている間も、メモを付けられます。`), ''];
+}
+// 進行役 → 全員
+function cast() {
+  if (!g.online || !net || net.role !== 'host') return;
+  g.on = g.order.map(t => { const m = member(t); return !!m && (m.host || m.on); });
+  net.members.forEach(m => { if (m.link) m.link.send(stateFor(m)); });
+}
+function stateFor(m) {
+  if (!g || !g.online) return { t: 'lobby', names: net.members.map(x => x.name), players: net.opt.players };
+  const me = g.order.indexOf(m.token);
+  if (me < 0) return { t: 'wait' };
+  return { t: 'state', no: g.no, me, players: g.players, humans: g.humans, adv: g.adv, names: g.names, cpu: g.cpu, on: g.on, marks: g.marks, turn: g.turn, phase: g.phase, log: g.log.slice(0, 60), done: g.done, winner: g.winner, map: packMap(z.map), clue: z.clues[me], seed: g.done ? g.seed : 0 };
+}
+function hostMsg(link, m) {
+  if (m.t === 'hello') {
+    const token = String(m.token || '').slice(0, 40); let who = member(token);
+    if (!token || (who && who.host)) return;
+    if (!who) {
+      if (g && g.online && !g.done || net.members.length >= net.opt.players) { link.send({ t: 'no', why: g && g.online && !g.done ? '対戦がもう始まっています。' : '部屋がいっぱいです。' }); link.close(); return; }
+      let n = nick(m.name) || '友達'; const base = n; for (let i = 2; net.members.some(x => x.name === n); i++) n = base + i;
+      who = { token, name: n }; net.members.push(who);
+    }
+    who.link = link; who.on = true; link.who = who; back(who); keepNet();
+  }
+  if (m.t === 'bye' && link.who) { leave(link.who); }
+  if (m.t === 'act' && link.who && link.who.link === link) {
+    const p = g && g.online ? g.order.indexOf(link.who.token) : -1, c = m.c, q = m.target;
+    const ok = p >= 0 && !g.done && human(p) && p === cur() && m.no === g.no && m.turn === g.turn && m.phase === g.phase && Number.isInteger(c) && c >= 0 && c < H.N &&
+      (m.kind === 'cube' ? g.phase !== 'act' && H.cubeSpots(z, g.marks, p).includes(c)
+        : g.phase === 'act' && (m.kind === 'ask' ? Number.isInteger(q) && q >= 0 && q < g.players && q !== p && H.canAsk(g.marks, q, c) : m.kind === 'search' && !H.blocked(g.marks, c) && H.fits(z, p, c)));
+    if (ok) play(p, m.kind, q, c); else link.send(stateFor(link.who));
+  }
+}
+// 戻ってきた人は、コンピューターから席を受け取り直す
+function back(who) { const p = g && g.online ? g.order.indexOf(who.token) : -1; if (p >= 0 && !g.done && g.cpu[p]) { g.cpu[p] = false; log(`${name(p)}が戻りました`); } refresh(); }
+function leave(who) {
+  who.on = false; who.link = null; const p = g && g.online ? g.order.indexOf(who.token) : -1;
+  if (p >= 0 && !g.done) toCpu(p); if (p < 0 || g.done) net.members = net.members.filter(x => x !== who); refresh(); keepNet();
+}
+function toCpu(p) { if (g.cpu[p]) return; log(`${name(p)}の席を、コンピューターが引きつぎました`); g.cpu[p] = true; step(); }
+function refresh() { if (g && g.online) { if (!g.done && human(cur())) clearTimeout(timer); cast(); draw(); } else net.members.forEach(m => { if (m.link) m.link.send(stateFor(m)); }); drawNet(); }
+function startNet() {
+  net.members = net.members.filter(m => m.host || m.on); net.no = (net.no || 0) + 1;
+  const k = (net.no - 1) % net.members.length, turn = [...net.members.slice(k), ...net.members.slice(0, k)], humans = turn.length;
+  document.body.className = document.body.className.replace(/\blobby\b/, ''); clearTimeout(timer);
+  begin({ seed: 1 + Math.floor(Math.random() * 999999), ...net.opt, humans, extra: { online: true, no: net.no, order: turn.map(m => m.token), names: turn.map(m => m.name), cpu: turn.map(() => false), viewer: turn.findIndex(m => m.host) } });
+  show(want3);
+}
+async function hosting(code, token, opt, members) {
+  net = { role: 'host', code, token, opt, members, state: 'wait' }; document.body.classList.add('online');
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) { /* 対応していない */ }
+  const who = l => l.who && l.who.link === l ? l.who : null;
+  try { await HuntNet.host(code, { msg: hostMsg, status: v => { net.state = v; drawNet(); }, up: l => { const m = who(l); if (m) { m.on = true; back(m); } },
+    down: l => { const m = who(l); if (m) { m.on = false; if (!g || !g.online) net.members = net.members.filter(x => x !== m); refresh(); } } }); }
+  catch (e) { net.state = 'fail'; }
+  drawNet();
+}
+// 友達の側
+async function joining(code, token, myName) {
+  net = { role: 'guest', code, token, state: 'wait' }; document.body.classList.add('online', 'lobby'); drawNet();
+  try { net.line = await HuntNet.join(code, { hello: () => ({ t: 'hello', v: 1, token, name: myName }), status: v => { if (net.state !== v && !net.why) { net.state = v; if (v !== 'ok') busy = false; drawNet(); if (g) draw(); } }, msg: guestMsg }); }
+  catch (e) { net.state = 'fail'; drawNet(); }
+}
+function guestMsg(m) {
+  if (m.t === 'no') { net.why = String(m.why).slice(0, 60); net.line.stop(); store(NK, null); drawNet(); return; }
+  if (m.t === 'lobby') { net.names = (Array.isArray(m.names) ? m.names : []).slice(0, 5).map(nick); net.players = m.players | 0; drawNet(); return; }
+  if (m.t !== 'state') return;
+  const num = v => v | 0, me = num(m.me), was = g, same = was && was.no === num(m.no), marks = m.marks.map(x => ({ p: num(x.p), c: num(x.c), yes: !!x.yes }));
+  if (!same) {
+    const s = store(NK), keep = s && s.code === net.code && s.g && s.g.no === num(m.no) ? s.g : null, map = openMap(m.map), clues = []; clues[me] = num(m.clue);
+    z = { seed: num(m.no) /* 3Dの地形の細かい形にだけ使う仮の番号 */, players: num(m.players), advanced: !!m.adv, map, pool: H.makePool(map, !!m.adv), clues, target: null };
+    const notes = []; notes[me] = keep && keep.notes[me] || {}; g = { notes, auto: !!(keep && keep.auto), seen: keep ? keep.seen : 0 };
+    sel = hl = tab = spot = review = null; $('end').hidden = true; document.body.classList.remove('lobby'); land();
+  } else if (was.turn % was.players === me && num(m.turn) > was.turn) { g.seen = Math.min(marks.length, marks.reduce((a, x, i) => i < was.marks.length || x.p === me ? i + 1 : a, 0)); sel = null; }
+  const ended = !!m.done && !(same && was.done), turned = same && was.phase !== m.phase;
+  Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner) });
+  busy = false; if (turned && g.phase === 'cube' && cur() === me) sel = null;
+  if (ended) { const full = H.makePuzzle(num(m.seed), g.players, g.adv); Object.assign(z, { seed: full.seed, clues: full.clues, target: full.target }); if (g.winner === me) addBook(Monsters.pick(z).id); finish(); }
+  else { keepNet(); draw(); }
+  if (!same) show(want3);
+}
+function quitNet() {
+  if (!confirm(net.role === 'host' ? '部屋を閉じますか？ 友達の対戦も終わります。' : '部屋を出ますか？')) return;
+  if (net.role === 'host') net.members.forEach(m => { if (m.link) m.link.send({ t: 'no', why: '部屋が閉じられました。' }); }); else if (net.line) net.line.send({ t: 'bye' });
+  store(NK, null); setTimeout(() => location.replace(location.href.split('#')[0]), 400); setTimeout(() => location.reload(), 900);
+}
+function drawNet() {
+  const box = $('net'), had = document.activeElement && document.activeElement.id; if (!net && !net0) { box.hidden = true; return; }
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && !net) return;
+  box.hidden = false; box.replaceChildren();
+  const saved = nick(store('trace_hunt_nick'));
+  if (!net) { // 名前を入れる
+    const inp = el('input'), lab = el('label', 'あなたの名前（8文字まで） '); inp.maxLength = 8; inp.value = saved; inp.id = 'nick'; inp.autocomplete = 'nickname'; lab.append(inp);
+    const go = () => { const n = nick(inp.value) || (net0 === 'new' ? '部屋主' : '友達'); store('trace_hunt_nick', n); const token = HuntNet.random(24);
+      if (net0 === 'new') { clearTimeout(timer); const { players, level, adv } = opts(); g = null; document.body.classList.add('lobby'); hosting(HuntNet.random(12), token, { players, level, adv }, [{ token, name: n, host: true }]).then(keepNet); drawNet(); }
+      else { store(NK, { role: 'guest', code: net0, token, at: Date.now() }); joining(net0, token, n); } };
+    inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };
+    box.append(el('h2', net0 === 'new' ? '友達とオンライン対戦' : '対戦に招待されています'), el('p', net0 === 'new' ? `上の設定（${$('s-players').value}人・コンピューターの強さ・条件）で部屋を作ります。友達が足りない席には、コンピューターが入ります。` : '名前を入れて参加してください。アカウントはいりません。', 'sm'), lab,
+      row([button(net0 === 'new' ? '部屋を作る' : '参加する', go, 'main', false, 'netgo'), button('やめる', () => { net0 = null; if (roomOf()) location.replace(location.href.split('#')[0]), location.reload(); drawNet(); }, '', false, 'netno')]));
+    return;
+  }
+  const bad = { wait: 'つないでいます…', nohost: '部屋が見つかりません。部屋を作った人がページを開いているか確かめてください。自動でつなぎ直します。', fail: '通信の準備ができませんでした。ページを読み込み直してください。' }[net.state];
+  if (net.why) { box.append(el('h2', net.why), button('ひとりで遊ぶ', () => { location.replace(location.href.split('#')[0]); location.reload(); }, 'main', false, 'solo')); return; }
+  if (g && g.online) { // 対戦中は細い表示だけ
+    const acts = [button(net.role === 'host' ? '部屋を閉じる' : '部屋を出る', quitNet, '', false, 'quit')];
+    if (net.role === 'host' && !g.done) g.on && g.on.forEach((on, p) => { if (!on && human(p)) acts.unshift(button(`${name(p)}をコンピューターに交代`, () => toCpu(p), 'main', false, 'cpu' + p)); });
+    if (net.role === 'host') acts.push(button('招待リンク', () => share(), '', false, 'share'));
+    box.append(el('p', bad || (net.role === 'host' ? 'オンライン対戦中。このページは、終わるまで閉じないでください。' : 'オンライン対戦中'), bad ? 'bad' : 'sm'), row(acts));
+  } else {
+    const names = net.role === 'host' ? net.members.map(m => m.name) : net.names || [], total = net.role === 'host' ? net.opt.players : net.players || 0, ul = el('ul');
+    names.forEach((n, i) => ul.append(el('li', `${i + 1}. ${n}${i ? '' : '（部屋を作った人）'}`)));
+    for (let i = names.length; i < total; i++) ul.append(el('li', `${i + 1}. 空き（始めるとコンピューターが入ります）`, 'sm'));
+    box.append(el('h2', net.role === 'host' ? '友達を待っています' : '始まるのを待っています')); if (bad) box.append(el('p', bad, 'bad')); box.append(ul);
+    if (net.role === 'host') {
+      const inp = el('input', '', 'link'); inp.readOnly = true; inp.value = linkOf(); inp.id = 'link'; inp.onfocus = () => inp.select(); inp.setAttribute('aria-label', '招待リンク');
+      box.append(el('p', 'このリンクを友達に送ってください。開くだけで参加できます。', 'sm'), inp, row([button('リンクを送る', () => share(), '', net.state !== 'ok', 'share'), button('この人数で始める', startNet, 'main', names.length < 2, 'start'), button('部屋を閉じる', quitNet, '', false, 'quit')]), el('p', '対戦が終わるまで、このページを閉じないでください。', 'sm'));
+    } else box.append(el('p', '部屋を作った人が始めると、地図が出ます。', 'sm'), row([button('部屋を出る', quitNet, '', false, 'quit')]));
+  }
+  if (net.note) box.append(el('p', net.note, 'sm'));
+  if (had && $(had) && box.contains($(had))) $(had).focus({ preventScroll: true });
+}
+async function share() {
+  const url = linkOf(); net.note = '';
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: '痕跡推理 対戦版', text: '痕跡推理で対戦しよう', url }); else { await navigator.clipboard.writeText(url); net.note = 'リンクをコピーしました。'; } }
+  catch (e) { if (e.name !== 'AbortError') net.note = 'リンクはこちらです： ' + url; }
+  drawNet();
+}
+$('online').hidden = !canOnline; $('online').onclick = () => { net0 = 'new'; drawNet(); $('nick').focus(); };
+addEventListener('hashchange', () => { if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
+
+// オンラインの続きか、招待リンクから来たか
+function resumeNet() {
+  const code = roomOf(); let s = store(NK);
+  if (!canOnline) return false;
+  if (s && (Date.now() - s.at > 3 * 3600e3 || (s.role === 'guest' && s.code !== code) || (code && s.code !== code))) s = null;
+  if (s && s.role === 'host') {
+    hosting(s.code, s.token, s.opt, s.members); net.no = s.no;
+    if (s.g && s.g.online) { g = s.g; z = H.makePuzzle(g.seed, g.players, g.adv); $('s-players').value = g.players; humansMenu(1); land(); step(); } else { net.members = net.members.filter(m => m.host); document.body.classList.add('lobby'); humansMenu(1); }
+    drawNet(); return true;
+  }
+  if (!code) return false;
+  humansMenu(1); document.body.classList.add('lobby');
+  if (s) joining(code, s.token, nick(store('trace_hunt_nick')) || '友達'); else { net0 = code; drawNet(); }
+  return true;
+}
+
+if (!resumeNet()) {
+let old = null;
+try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* 新しく始める */ }
+try {
+  if (!old || old.done) throw 0;
+  z = H.makePuzzle(old.seed, old.players, old.adv); g = old;
+  if (g.humans > 1) g.viewer = null;
+  $('s-players').value = g.players; humansMenu(g.humans); $('s-level').value = g.level; $('s-adv').value = g.adv ? '1' : '0';
+  say(human(cur()) ? '前回の続きです。\n' + guide() : '前回の続きです。'); land(); step();
+} catch (e) {
+  if (e) console.error('続きを開けませんでした', e, JSON.stringify(old).slice(0, 300));
+  if (old && old.players) { $('s-players').value = old.players; $('s-level').value = old.level; $('s-adv').value = old.adv ? '1' : '0'; }
+  humansMenu(old ? old.humans : 1); fresh();
+}
+}
+if (g) show(want3);
+}
+</script>
+</body>
+</html>
