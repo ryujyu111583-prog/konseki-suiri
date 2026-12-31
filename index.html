@@ -233,7 +233,8 @@ function act(kind, target) {
   hl = spot = null;
   if (net && net.role === 'guest') {
     if (busy) return;
-    busy = true; setTimeout(() => { if (busy) { busy = false; draw(); } }, 6000);
+    if (net.state !== 'ok') { net.note = 'つなぎ直しています。つながってから、もう一度押してください。'; drawNet(); return; }
+    net.note = ''; busy = true; setTimeout(() => { if (busy) { busy = false; draw(); } }, 4000);
     net.line.send({ t: 'act', no: g.no, turn: g.turn, phase: g.phase, kind, target, c: sel }); if (kind === 'ask') tab = target; draw(); return;
   }
   play(cur(), kind, target, sel);
@@ -588,7 +589,7 @@ function guestMsg(m) {
   } else if (was.turn % was.players === me && num(m.turn) > was.turn) { g.seen = Math.min(marks.length, marks.reduce((a, x, i) => i < was.marks.length || x.p === me ? i + 1 : a, 0)); sel = null; }
   const ended = !!m.done && !(same && was.done), turned = same && was.phase !== m.phase;
   Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner) });
-  busy = false; if (turned && g.phase === 'cube' && cur() === me) sel = null;
+  busy = false; net.note = ''; if (turned && g.phase === 'cube' && cur() === me) sel = null;
   if (ended) { const full = H.makePuzzle(num(m.seed), g.players, g.adv); Object.assign(z, { seed: full.seed, clues: full.clues, target: full.target }); if (g.winner === me) addBook(Monsters.pick(z).id); finish(); }
   else { keepNet(); draw(); }
   if (!same) show(want3);
