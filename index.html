@@ -4,25 +4,26 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>痕跡推理 対戦版</title>
 <meta name="claude:search" content="六角形108マスの地図で、モンスターの居場所を誰より先に突き止める推理ボードゲーム。全員が秘密の条件を1つずつ持ち、質問と探索で相手の条件を絞り込む。コンピューター相手にも、1台の端末を回して人同士でも遊べる。地図は立体のジオラマ風3Dと真上からの2Dを切り替えられ、テレビやタブレット向けの大画面モードもある。深い青緑の画面の日本語の対戦ゲーム。">
 <style>
-:root{color-scheme:dark;--bg:#0f3238;--panel:#184249;--deep:#08252a;--line:#3b6a70;--ink:#f3f8f5;--sub:#b9d2d0;--acc:#ffd65c;--bad:#ff9c8a}
+:root{color-scheme:light;--bg:#fff;--panel:#eff6f2;--deep:#e2efe8;--line:#a4beb2;--ink:#16352b;--sub:#48625a;--acc:#e8552d;--bad:#c4321a;--ok:#23804f;--map:#d8ebe4}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Maru Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:auto;padding:16px}
 h1{font-size:32px;line-height:1.1;margin:0 0 10px}h2{font-size:18px;margin:0 0 6px}p{margin:0}
 button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px}
 button{cursor:pointer}button:disabled{opacity:.42;cursor:default}
 button:focus-visible,select:focus-visible,svg:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.main{background:var(--acc);border-color:var(--acc);color:#20302f;font-weight:700}
-button[aria-pressed=true]{background:var(--ink);color:#12343b}
+button[aria-pressed=true]{background:var(--ink);color:#16352b}
 #setup{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding-bottom:10px}
 #setup label{display:grid;font-size:13px;color:var(--sub)}
 .play{display:grid;gap:12px}
 @media(min-width:900px){.play{grid-template:'i s' auto 'm s' auto 'a s' 1fr/minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:10px 18px}.info{grid-area:i}.map{grid-area:m}.act{grid-area:a}.side{grid-area:s}}
-#own{background:var(--ink);color:#12343b;border-radius:10px;padding:8px 14px}
+#own{background:var(--ink);color:#16352b;border-radius:10px;padding:8px 14px}
 #msg{background:var(--deep);border-radius:10px;padding:10px 14px;margin:8px 0;min-height:70px;white-space:pre-line}
 #msg.good{box-shadow:inset 0 0 0 2px #7fe0a3}#msg.bad{box-shadow:inset 0 0 0 2px var(--bad)}
 #wrap{overflow:auto;border-radius:12px;background:var(--deep)}
@@ -47,7 +48,7 @@ button[aria-pressed=true]{background:var(--ink);color:#12343b}
 #log li{padding:5px 0;border-top:1px solid var(--line)}
 #veil{background:var(--acc);color:#20302f;border-radius:14px;padding:18px;text-align:center;margin-bottom:10px}
 #veil button{background:#12343b;color:#fff;margin-top:10px}
-#end{background:var(--ink);color:#12343b;border-radius:14px;padding:16px;margin-bottom:16px}
+#end{background:var(--ink);color:#16352b;border-radius:14px;padding:16px;margin-bottom:16px}
 #end h2{font-size:24px}.found{display:flex;gap:14px;align-items:center;margin:12px 0}.found>svg{width:112px;height:112px;flex:none}.found b{font-size:1.35em}.found p{margin:4px 0 0}.book{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-weight:700}.book svg{display:block;width:34px;height:34px}.book .no svg{filter:brightness(0);opacity:.22}.book .no svg>circle:nth-of-type(-n+2){display:none}#end .sm{color:#49656a}#end ul{margin:6px 0 12px;padding-left:1.3em}
 .bar{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:14px;margin:3px 0}
 .bar b{display:block;height:14px;border-radius:4px;background:#2d8f86}
@@ -56,7 +57,7 @@ details li{margin-bottom:6px}
 #bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#cams{display:flex;flex-wrap:wrap;gap:6px}#theater{margin-left:auto}
 #stage{position:relative;height:clamp(340px,62vh,820px);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#5fa3a8,#1d5660 60%,#0d333b)}
 #map3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#map3d:focus-visible{outline:3px solid var(--acc);outline-offset:-4px}
-#net{margin-bottom:12px}#net input{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#12343b;width:12em;max-width:100%;min-height:44px}#net .link{width:100%;font-size:14px}#net .bad{color:#ffb3a6}#net .kick{min-height:34px;padding:2px 12px;font-size:.88em;margin-left:8px}#net ul{list-style:none;margin:10px 0;padding:0}#net li{padding:6px 0;border-bottom:1px solid var(--line)}
+#net{margin-bottom:12px}#net input{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#16352b;width:12em;max-width:100%;min-height:44px}#net .link{width:100%;font-size:14px}#net .bad{color:#ffb3a6}#net .kick{min-height:34px;padding:2px 12px;font-size:.88em;margin-left:8px}#net ul{list-style:none;margin:10px 0;padding:0}#net li{padding:6px 0;border-bottom:1px solid var(--line)}
 .lobby #setup,.lobby .play,.lobby #end,.online #setup{display:none}.theater #net{padding:8px 12px;margin:0 0 10px}
 #keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}#keys button{display:flex;align-items:center;gap:6px;padding:2px 12px 2px 6px;font-size:.88em}#keys svg{width:34px;height:34px;flex:none}#keys .ln{width:26px;height:8px;border-radius:6px;outline:1px solid #7fa3a3}
 .glow{animation:gl 1.1s ease-in-out infinite alternate}@keyframes gl{from{stroke-opacity:.35;stroke-width:6}to{stroke-opacity:.95;stroke-width:9}}@media(prefers-reduced-motion:reduce){.glow{animation:none}}
@@ -78,6 +79,25 @@ details li{margin-bottom:6px}
 @media(max-aspect-ratio:1/1){.theater{font-size:clamp(15px,1.7vw,26px)}.theater main{margin:54vh 0 0}.theater .map{width:100%;height:54vh;bottom:auto;z-index:4}.theater .info{position:static}}
 /* スマホには大画面モードのボタンを出さない（使用中に小さくなったときは、終わるボタンとして残す） */
 @media(pointer:coarse) and (max-width:599px),(pointer:coarse) and (max-height:479px){body:not(.theater) #theater{display:none}}
+/* 野帳の見た目：白い紙と墨緑。ボタンは机の上のボードゲーム風に、厚みを付けて大きくする */
+button{background:#fff;border:1.5px solid var(--line);border-radius:14px;font-weight:700;box-shadow:0 3px 0 #16352b30}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #16352b30}
+button:disabled{opacity:1;background:#dfe7e3;border-color:#dfe7e3;color:#5a6e66;box-shadow:none}
+button.main:not(:disabled){background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:0 4px 0 #7fa394}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+select{background:#fff;border:1.5px solid var(--line);border-radius:14px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:10px;margin:10px 0 14px}
+.acts button{min-height:58px;padding:6px 4px;border-radius:16px;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;font-size:1.06em}
+.acts button:not(:disabled){box-shadow:0 5px 0 #0004}.acts button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #0004}
+.acts:has(.ask:nth-of-type(3)) .main{grid-column:1/-1}.acts .ask:not(:disabled){background:var(--c);border-color:#16352b55}
+#own{background:var(--ink);color:#fff}#own strong{display:block;font-size:1.25em;line-height:1.35}#own button{background:#fff;color:var(--ink);border-color:#fff;box-shadow:none}#own button[aria-pressed=true]{background:#ffcf33;border-color:#ffcf33;color:var(--ink)}
+.pl{border:0;border-bottom:4px solid transparent;border-radius:0;padding:2px 6px 3px 0;font-weight:500}.pl.now{border-color:var(--acc);box-shadow:none;font-weight:700}.pl i{border:1.5px solid var(--ink)}
+#msg{background:var(--panel)}#msg.good,#review.good{box-shadow:inset 0 0 0 2px var(--ok)}#msg.bad,#review.bad{box-shadow:inset 0 0 0 2px var(--bad)}#net .bad{color:var(--bad)}
+#wrap{background:var(--map)}#stage{background:radial-gradient(ellipse at 50% 35%,#f4fbf7,#cfe6db 62%,#a5c9b9)}
+#list button{background:#fff;box-shadow:none;font-weight:500}#list .x{background:none}#list .x::before{background:var(--ok);border-color:var(--ok);color:#fff}#list .gone{opacity:.8}
+#veil{background:#ffcf33;color:var(--ink)}#veil button{background:var(--ink);color:#fff}#end{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}#end .sm{color:var(--sub)}.bar b{background:var(--ok)}
+.theater #legend,.theater #legend .sm{color:var(--ink);text-shadow:0 0 3px #fff,0 0 6px #fff}
+@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{order:5;margin-top:0}body:not(.theater) #own{order:4;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
 [hidden]{display:none!important}
 </style>
 </head>

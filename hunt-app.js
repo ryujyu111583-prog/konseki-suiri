@@ -1,15 +1,16 @@
 {
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
-const TC = { 森: '#3c9a4e', 山: '#b3b8c2', 海: '#1c78d0', 砂漠: '#f8cf62', 沼地: '#76528f' };
+const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
+const AC = ['#ffdc5c', '#ff8a7b', '#7fbcff', '#ffffff', '#ffb0e4']; // 質問ボタンの色（駒の色を文字が読める明るさにしたもの）
 const BC = { 金: '#f2b705', 緑: '#0c7a3d', 紫: '#7b2fb0', 黒: '#15181a' };
 // 地形の絵（マスの中心が原点）
 const SYM = {
-  森: '<path d="M-7-5-13 6h4l-5 6h14l-5-6h4zM6-8-1 4h4l-6 8H15L9 4h4z" fill="#14532b"/><path d="M6-8-1 4h4l-6 8h9z" fill="#1f7040"/>',
-  山: '<path d="M-15 12-5-7 2 4 6-2 15 12z" fill="#5c6170"/><path d="M-5-7-9.2 1l3-1.6L-4.4 1l2-2.2L-.4 0zM6-2 3.6 1.6 6 .8 8.6 2z" fill="#fff"/>',
-  海: '<path d="M-14-2q3.5-5 7 0t7 0 7 0 7 0M-14 5q3.5-5 7 0t7 0 7 0 7 0M-10 12q3.3-5 6.7 0t6.6 0 6.7 0" fill="none" stroke="#bfe6ff" stroke-width="2.4" stroke-linecap="round"/>',
-  砂漠: '<path d="M-17 9Q-8 0 1 7T17 5L10 17H-10z" fill="#e2a43c"/><path d="M0 9V-7M0 3H-6V-3M0 1H6V-5" fill="none" stroke="#2c7d46" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
-  沼地: '<ellipse cx="0" cy="8" rx="13" ry="5" fill="#4a2f63"/><path d="M-5 8V-3M4 8V-7" stroke="#c9dd85" stroke-width="2.2"/><path d="M-5-5v5M4-9v5" stroke="#3a1f12" stroke-width="4.4" stroke-linecap="round"/>'
+  森: '<path d="M-4-7-10 4h12zM5-3 0 6h10z" fill="#2f7a45"/>',
+  山: '<path d="M-11 6-3-7 2 1 5-3 11 6z" fill="#6f7975"/><path d="M-3-7-5.6-2.6-3.4-3.4-1.8-2-.4-3z" fill="#fff"/>',
+  海: '<path d="M-10-2q3.3-4 6.7 0t6.6 0 6.7 0M-10 4q3.3-4 6.7 0t6.6 0 6.7 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+  砂漠: '<path d="M-11 5Q-5-4 1 3T11 1" fill="none" stroke="#c0862a" stroke-width="2.6" stroke-linecap="round"/>',
+  沼地: '<path d="M-5 6V-3M1 6V-6M6 6V-1" stroke="#5a3a78" stroke-width="2.6" stroke-linecap="round"/><path d="M-9 7H9" stroke="#5a3a78" stroke-width="2"/>'
 };
 // 建物と獣の絵（2Dの地図と説明で共用）
 const ART = {
@@ -122,7 +123,7 @@ function finish() { hl = spot = null; sel = z.target; save(); cast(); draw(); $(
 function land() {
   const m = z.map;
   let s = '';
-  for (const i of H.ALL) s += `<polygon points="${hex(i, 20)}" fill="${TC[m.terrain[i]]}" stroke="#0f3238" stroke-width="1.2"/><g transform="translate(${cx(i)} ${cy(i) + 4}) scale(.5)">${m.build[i] ? '' : SYM[m.terrain[i]]}</g>`;
+  for (const i of H.ALL) s += `<polygon points="${hex(i, 20)}" fill="${TC[m.terrain[i]]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><g transform="translate(${cx(i)} ${cy(i) + 4}) scale(.72)">${m.build[i] ? '' : SYM[m.terrain[i]]}</g>`;
   // 縄張りの線。どの地形の色の上でも見えるよう、縁取りの帯を先に敷く（角獣＝白帯に赤い線、翼獣＝黒帯に白い点線）
   let band = '', line = '';
   for (const i of H.ALL) if (m.beast[i]) for (let k = 0; k < 6; k++) {
@@ -151,9 +152,10 @@ function land() {
 }
 const mark = (m, fresh) => {
   const a = (-15 + m.p * 52.5) * Math.PI / 180, x = cx(m.c) + 11.3 * Math.cos(a), y = cy(m.c) + 10.6 * Math.sin(a) + 1;
-  const ring = fresh ? 'stroke="#19f0ff" stroke-width="2.4"' : 'stroke="#0a1d20" stroke-width="1.5"';
-  return m.yes ? `<circle cx="${x}" cy="${y}" r="4.6" fill="${PC[m.p]}" ${ring}/>`
-    : `<rect x="${x - 4.4}" y="${y - 4.4}" width="8.8" height="8.8" fill="${PC[m.p]}" ${ring}/><path d="M${x - 2.4} ${y - 2.4}l4.8 4.8m0-4.8l-4.8 4.8" stroke="#0a1d20" stroke-width="1.5"/>`;
+  // 縁は外側に重ねる（駒の色を隠さない）。新しい駒は、黒い縁の外に水色と黒の輪
+  const shape = (r, look) => m.yes ? `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>` : `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" ${look}/>`;
+  return (fresh ? shape(8.3, 'fill="#0a1d20"') + shape(7.5, 'fill="#19f0ff"') : '') + shape(5.4, 'fill="#0a1d20"') + shape(4.2, `fill="${PC[m.p]}"`)
+    + (m.yes ? '' : `<path d="M${x - 2.4} ${y - 2.4}l4.8 4.8m0-4.8l-4.8 4.8" stroke="#0a1d20" stroke-width="1.5"/>`);
 };
 
 function el(tag, text, cls) { const x = document.createElement(tag); x.textContent = text || ''; x.className = cls || ''; return x; }
@@ -165,26 +167,26 @@ function drawCell() {
   if (sel === null) { box.append(el('p', '地図のマスを選ぶと、ここに説明と行動が出ます。', 'sm')); if (!want3) box.append(row([zoom()])); return; }
   const m = z.map, c = sel, b = m.build[c], here = g.marks.filter(x => x.c === c);
   box.append(el('h2', `${H.cellName(c)}：${m.terrain[c]}${m.beast[c] ? '・' + m.beast[c] + 'の縄張り' : ''}${b ? `・${b.color}色の${b.type}` : ''}`));
+  const acts = row([]); acts.className = 'acts'; box.append(acts);
   box.append(el('p', here.length ? '置かれた答え：' + here.map(x => PN[x.p] + ox(x.yes)).join(' ') : 'まだ誰の答えもありません。', 'sm'));
   const D = [...H.TERRAINS.map(t => [t, i => m.terrain[i] === t]), ...H.BEASTS.map(t => [t, i => m.beast[i] === t]), ...H.BUILDS.map(t => [t, i => m.build[i] && m.build[i].type === t]),
     ...H.COLORS.slice(0, g.adv ? 4 : 3).map(k => [k + 'の建物', i => m.build[i] && m.build[i].color === k])];
   box.append(el('p', '一番近いものまでの距離：' + D.map(([t, f]) => t + near(c, f)).join('、'), 'sm'));
-  const acts = [];
   if (myTurn() && !busy) {
     const me = cur();
     if (g.phase === 'act') {
-      for (let k = 1; k < g.players; k++) { const p = (me + k) % g.players; acts.push(button(`${PN[p]}に質問`, () => act('ask', p), '', !H.canAsk(g.marks, p, c), 'ask' + p)); }
+      for (let k = 1; k < g.players; k++) { const p = (me + k) % g.players; const b = button(`${PN[p]}に質問`, () => act('ask', p), 'ask', !H.canAsk(g.marks, p, c), 'ask' + p); b.style.setProperty('--c', AC[p]); acts.append(b); }
       const no = H.blocked(g.marks, c), fit = H.fits(z, me, c);
-      acts.push(button('ここを探索', () => act('search'), 'main', no || !fit, 'search'));
+      acts.append(button('ここを探索', () => act('search'), 'main', no || !fit, 'search'));
       if (no) box.append(el('p', '✕があるので、ここは答えではありません。', 'sm'));
       else if (!fit) box.append(el('p', 'あなたの条件に合わないマスなので、探索はできません。', 'sm'));
     } else {
       const ok = H.cubeSpots(z, g.marks, me).includes(c);
-      acts.push(button('ここに✕を置く', () => act('cube'), 'main', !ok, 'cube'));
+      acts.append(button('ここに✕を置く', () => act('cube'), 'main', !ok, 'cube'));
       if (!ok) box.append(el('p', H.fits(z, me, c) ? 'あなたの条件に合うマスなので、✕は置けません。' : 'ここにはもう✕があります。', 'sm'));
     }
   }
-  if (!want3) acts.push(zoom()); if (acts.length) box.append(row(acts));
+  acts.hidden = !acts.children.length; if (!want3) box.append(row([zoom()]));
 }
 const row = list => { const d = el('div', '', 'row'); d.append(...list); return d; };
 const zoom = () => button(big ? '地図を元の大きさに' : '地図を拡大', () => { big = !big; $('map').classList.toggle('big', big); draw();
@@ -219,7 +221,7 @@ function drawNotes() {
   z.pool.forEach((q, k) => {
     if (k === own) return;
     const li = el('li'), off = gone.includes(k);
-    const b = button(q.text, () => { spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) document.querySelector('.map').scrollIntoView({ block: 'start' }); }, (off ? 'gone' : '') + (hl === k ? ' on' : ''), false, 'n' + k);
+    const b = button(q.text, () => { spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, (off ? 'gone' : '') + (hl === k ? ' on' : ''), false, 'n' + k);
     const x = button('', () => { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); }, off ? 'x off' : 'x', g.auto, 'x' + k); x.setAttribute('role', 'checkbox'); x.setAttribute('aria-checked', !off);
     x.setAttribute('aria-label', q.text + 'を候補に残す');
     li.append(b, x); ul.append(li);
@@ -230,7 +232,7 @@ function drawNotes() {
 // 見つけたモンスターの紹介と図鑑（人間が勝ったときだけ図鑑に載る）
 const BOOK = 'trace_hunt_book';
 const book = () => { try { const b = JSON.parse(localStorage.getItem(BOOK)); return Array.isArray(b) ? b : []; } catch (e) { return []; } };
-const portrait = (m, cls = '') => `<svg class="${cls}" viewBox="-21 -21 42 42" aria-hidden="true"><circle r="20.5" fill="${TC[m.at]}"/><circle r="20.5" fill="#fff" opacity=".45"/>${m.art}</svg>`;
+const portrait = (m, cls = '') => `<svg class="${cls}" viewBox="-21 -21 42 42" aria-hidden="true"><circle r="20.5" fill="${TC[m.at]}"/><circle r="20.5" fill="#fff" opacity=".2"/>${m.art}</svg>`;
 function monsterCard() {
   const m = Monsters.pick(z), got = book(), box = el('div', '', 'found'), t = el('div'), row2 = el('div', '', 'book');
   box.innerHTML = portrait(m); t.append(el('b', m.name), el('p', m.text)); box.append(t);
@@ -264,7 +266,7 @@ function draw() {
   }
   $('keys').replaceChildren(...Object.keys(SPOT).map(k => {
     const b = button('', () => { hl = null; spot = spot === k ? null : k; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
-    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(.8)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k + (k.endsWith('獣') ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります'; b.setAttribute('aria-pressed', spot === k); return b;
+    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k + (k.endsWith('獣') ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります'; b.setAttribute('aria-pressed', spot === k); return b;
   }));
   const veil = !g.online && !g.done && human(p) && v !== p;
   $('veil').hidden = !veil;
@@ -275,7 +277,7 @@ function draw() {
   else { $('msg').textContent = veil ? (g.log[0] || '最初の準備をします。') : msg || guide(); $('msg').className = veil ? '' : tone; }
   let s = '';
   const lit = litSet();
-  if (lit) H.ALL.forEach(i => { if (!lit[i]) s += `<polygon points="${hex(i, 20)}" fill="#08252a" opacity=".72"/>`; });
+  if (lit) H.ALL.forEach(i => { if (!lit[i]) s += `<polygon points="${hex(i, 20)}" fill="#16352b" opacity=".66"/>`; });
   g.marks.forEach((m, i) => { s += mark(m, i >= g.seen && g.turn >= g.players * 2 && !g.done); });
   if (sel !== null) s += `<polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="7" class="glow"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="5.4"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
   $('over').innerHTML = s;
