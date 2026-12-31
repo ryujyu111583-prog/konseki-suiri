@@ -535,7 +535,7 @@ const HELP = '「見直し：あり」の人は、対戦中に「メモを見直
 function passLine() { const p = el('p', '合言葉：'), b = el('strong', net.opt.pass); b.id = 'passnow'; b.style.fontSize = '1.4em'; p.append(b); return p; }
 async function share() {
   const url = linkOf(); net.note = '';
-  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: '痕跡推理 対戦版', text: '痕跡推理で対戦しよう', url }); else { await navigator.clipboard.writeText(url); net.note = 'リンクをコピーしました。'; } }
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: 'FÄHRTE（フェーアテ）', text: 'FÄHRTE（フェーアテ）で対戦しよう', url }); else { await navigator.clipboard.writeText(url); net.note = 'リンクをコピーしました。'; } }
   catch (e) { if (e.name !== 'AbortError') net.note = 'リンクはこちらです： ' + url; }
   drawNet();
 }

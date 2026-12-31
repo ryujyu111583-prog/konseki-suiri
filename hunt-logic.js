@@ -1,4 +1,4 @@
-// 痕跡推理 対戦版：地図・条件・ルール・コンピューターの思考（画面には依存しない）
+// FÄHRTE 対戦版：地図・条件・ルール・コンピューターの思考（画面には依存しない）
 (function (root) {
   'use strict';
   const COLS = 12, ROWS = 9, N = COLS * ROWS;

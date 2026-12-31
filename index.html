@@ -4,16 +4,27 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="条件を読み解き、モンスターの居場所を突き止めろ。友達とも対戦できる推理ゲーム。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FÄHRTE">
+<meta property="og:title" content="FÄHRTE（フェーアテ）">
+<meta property="og:description" content="条件を読み解き、モンスターの居場所を突き止めろ。友達とも対戦できる推理ゲーム。">
+<meta property="og:url" content="https://ryujyu111583-prog.github.io/konseki-suiri/">
+<meta property="og:image" content="https://ryujyu111583-prog.github.io/konseki-suiri/title.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="FÄHRTEの題名と、モンスターがいる立体の地図">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>痕跡推理 対戦版</title>
+<title>FÄHRTE（フェーアテ）</title>
 <meta name="claude:search" content="六角形108マスの地図で、モンスターの居場所を誰より先に突き止める推理ボードゲーム。全員が秘密の条件を1つずつ持ち、質問と探索で相手の条件を絞り込む。コンピューター相手にも、1台の端末を回して人同士でも遊べる。地図は立体のジオラマ風3Dと真上からの2Dを切り替えられ、テレビやタブレット向けの大画面モードもある。深い青緑の画面の日本語の対戦ゲーム。">
 <style>
 :root{color-scheme:light;--bg:#fff;--panel:#eff6f2;--deep:#e2efe8;--line:#a4beb2;--ink:#16352b;--sub:#48625a;--acc:#e8552d;--bad:#c4321a;--ok:#23804f;--map:#d8ebe4}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;overflow-x:clip}
 main{max-width:1240px;margin:auto;padding:16px}
-h1{font-size:32px;line-height:1.1;margin:0 0 10px}h2{font-size:18px;margin:0 0 6px}p{margin:0}
+h1{font-size:32px;line-height:1.1;margin:0 0 10px}h1 small{font-size:14px;font-weight:400;color:var(--sub)}h2{font-size:18px;margin:0 0 6px}p{margin:0}
 button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px}
 button{cursor:pointer}button:disabled{opacity:.42;cursor:default}
 button:focus-visible,select:focus-visible,svg:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -103,7 +114,7 @@ select{background:#fff;border:1.5px solid var(--line);border-radius:14px}
 </head>
 <body>
 <main>
-<h1>痕跡推理 対戦版</h1>
+<h1><span lang="de">FÄHRTE</span> <small>フェーアテ</small></h1>
 <div id="setup">
 <label for="s-players">参加人数<select id="s-players"><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select></label>
 <label for="s-humans">そのうち人間<select id="s-humans"></select></label>
