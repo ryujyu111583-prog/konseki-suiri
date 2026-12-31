@@ -57,7 +57,7 @@
       c.on('close', () => { if (c === conn) { conn = null; last = 0; tried = Date.now() - 7000; cb.status('wait'); } });
     }
     const alive = () => conn && conn.open && Date.now() - last < LOST;
-    const care = () => { if (alive()) send(conn, { t: 'ping' }); else if (Date.now() - tried > 10000) { cb.status('wait'); dial(); } };
+    const care = () => { if (over) return; if (alive()) send(conn, { t: 'ping' }); else if (Date.now() - tried > 10000) { cb.status('wait'); dial(); } };
     dial();
     setInterval(care, PING);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !alive()) { tried = 0; care(); } });

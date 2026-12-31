@@ -360,10 +360,15 @@ $('new').onclick = fresh;
 const NK = 'trace_hunt_net', TITLE = document.title;
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存なし */ } return null; };
 const nick = v => String(v || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, '').trim().slice(0, 8);
+// 合言葉：全角と半角、大文字と小文字、カタカナとひらがな、空白の違いは同じとみなす
+const passOf = v => String(v || '').slice(0, 60).normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[\s\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').slice(0, 20);
+const PASSES = 'きつね たぬき うさぎ くじら いるか ふくろう つばめ かもめ らくだ きりん ぱんだ こあら りんご みかん ぶどう すいか さくら ひまわり もみじ たんぽぽ'.split(' '), MISS = 20;
+const newPass = () => { const [a, b] = crypto.getRandomValues(new Uint32Array(2)); return PASSES[a % PASSES.length] + String(b % 10000).padStart(4, '0'); };
+let passTry = '', passErr = '';
 const canOnline = /^https?:$/.test(location.protocol) && !/claude/.test(location.hostname);
 const roomOf = () => (/^#room=([a-z0-9]{12})$/.exec(location.hash) || [])[1] || null;
 const linkOf = () => location.href.split('#')[0] + '#room=' + net.code;
-function keepNet() { if (!net) return; const { role, code, token, opt, no } = net; store(NK, { role, code, token, opt, no, at: Date.now(), g, seed: g && g.seed, members: role === 'host' ? net.members.map(m => ({ token: m.token, name: m.name, host: m.host })) : undefined }); }
+function keepNet() { if (!net) return; const { role, code, token, opt, no, pass, miss } = net; store(NK, { role, code, token, opt, no, pass, miss, at: Date.now(), g, seed: g && g.seed, members: role === 'host' ? net.members.map(m => ({ token: m.token, name: m.name, host: m.host })) : undefined }); }
 const member = token => net.members.find(m => m.token === token);
 const packMap = m => ({ t: m.terrain.map(x => H.TERRAINS.indexOf(x)).join(''), b: m.beast.map(x => H.BEASTS.indexOf(x) + 1).join(''), h: m.build.map((x, i) => x ? [i, H.BUILDS.indexOf(x.type), H.COLORS.indexOf(x.color)] : null).filter(Boolean) });
 function openMap(o) {
@@ -398,6 +403,10 @@ function hostMsg(link, m) {
     if (!token || (who && who.host) || (link.who && link.who !== who)) return; // 1つの接続で名乗れるのは1人だけ
     if (net.out && net.out.includes(token)) { link.send({ t: 'no', why: 'この部屋には参加できません。' }); link.close(); return; }
     if (!who) {
+      if (net.opt.pass) { // 席や対戦の様子を答える前に、合言葉を確かめる
+        if ((net.miss || 0) >= MISS) { link.send({ t: 'no', why: '合言葉の間違いが続いたため、この部屋には参加できません。' }); link.close(); return; }
+        if (typeof m.pass !== 'string' || passOf(m.pass) !== net.opt.pass) { net.miss = (net.miss || 0) + 1; keepNet(); if (net.miss >= MISS) drawNet(); link.send({ t: 'pass' }); link.close(); return; }
+      }
       if (g && g.online && !(g.done && g.order.includes(token)) || net.members.length >= net.opt.players) { link.send({ t: 'no', why: g && g.online ? '対戦がもう始まっています。' : '部屋がいっぱいです。' }); link.close(); return; }
       let n = nick(typeof m.name === 'string' ? m.name : '') || '友達'; const base = n; for (let i = 2; net.members.some(x => x.name === n); i++) n = base + i;
       who = { token, name: n }; net.members.push(who);
@@ -426,10 +435,10 @@ function leave(who) {
 function toCpu(p) { if (g.cpu[p]) return; log(`${name(p)}の席を、コンピューターが引きつぎました`); g.cpu[p] = true; step(); }
 function refresh() { if (g && g.online) { if (!g.done && human(cur())) clearTimeout(timer); cast(); draw(); } else net.members.forEach(m => { if (m.link) m.link.send(stateFor(m)); }); drawNet(); }
 function startNet() {
-  net.members = net.members.filter(m => m.host || m.on); net.no = (net.no || 0) + 1;
+  const { pass, ...opt } = net.opt; net.members = net.members.filter(m => m.host || m.on); net.no = (net.no || 0) + 1;
   const k = (net.no - 1) % net.members.length, turn = [...net.members.slice(k), ...net.members.slice(0, k)], humans = turn.length;
   document.body.className = document.body.className.replace(/\blobby\b/, ''); clearTimeout(timer);
-  begin({ seed: 1 + Math.floor(Math.random() * 999999), ...net.opt, humans, extra: { online: true, key: [...crypto.getRandomValues(new Uint32Array(4))], no: net.no, order: turn.map(m => m.token), names: turn.map(m => m.name), cpu: turn.map(() => false), viewer: turn.findIndex(m => m.host) } });
+  begin({ seed: 1 + Math.floor(Math.random() * 999999), ...opt, humans, extra: { online: true, key: [...crypto.getRandomValues(new Uint32Array(4))], no: net.no, order: turn.map(m => m.token), names: turn.map(m => m.name), cpu: turn.map(() => false), viewer: turn.findIndex(m => m.host) } });
   show(want3);
 }
 async function hosting(code, token, opt, members) {
@@ -442,9 +451,9 @@ async function hosting(code, token, opt, members) {
   drawNet();
 }
 // 友達の側
-async function joining(code, token, myName) {
-  net = { role: 'guest', code, token, state: 'wait' }; document.body.classList.add('online', 'lobby'); drawNet();
-  try { net.line = await HuntNet.join(code, { hello: () => ({ t: 'hello', v: 1, token, name: myName }), status: v => { if (net.state !== v && !net.why) { net.state = v; if (v !== 'ok') busy = false; drawNet(); if (g) draw(); } }, msg: guestMsg }); }
+async function joining(code, token, myName, pass) {
+  net = { role: 'guest', code, token, pass, state: 'wait' }; document.body.classList.add('online', 'lobby'); drawNet();
+  try { net.line = await HuntNet.join(code, { hello: () => ({ t: 'hello', v: 1, token, name: myName, pass }), status: v => { if (net.state !== v && !net.why) { net.state = v; if (v !== 'ok') busy = false; drawNet(); if (g) draw(); } }, msg: guestMsg }); }
   catch (e) { net.state = 'fail'; drawNet(); }
 }
 // 部屋主の端末から届いた内容も、そのまま信用しない
@@ -453,6 +462,7 @@ const sane = m => { const int = (v, a, b) => Number.isInteger(v) && v >= a && v 
     && Array.isArray(m.log) && m.log.length <= 60 && Array.isArray(m.marks) && m.marks.length <= H.N * n && m.marks.every(x => x && int(x.p, 0, n - 1) && int(x.c, 0, H.N - 1))
     && m.map && typeof m.map.t === 'string' && typeof m.map.b === 'string' && Array.isArray(m.map.h) && m.map.h.length <= 8 && m.map.h.every(Array.isArray) && (!m.done || int(m.winner, 0, n - 1) && int(m.seed, 1, 1e6) && (m.key === undefined || list(m.key, 4) && m.key.every(v => int(v, 0, 4294967295)))); };
 function guestMsg(m) {
+  if (m.t === 'pass') { net.line.stop(); store(NK, null); net0 = net.code; passTry = net.pass || ''; passErr = '合言葉が違います。部屋を作った人に確かめてください。'; net = null; document.body.classList.remove('online'); drawNet(); $('pass').focus(); return; }
   if (m.t === 'no') { net.why = String(m.why).slice(0, 60); net.line.stop(); store(NK, null); drawNet(); return; }
   if (m.t === 'lobby') { net.names = (Array.isArray(m.names) ? m.names : []).slice(0, 5).map(nick); net.players = m.players | 0; drawNet(); return; }
   if (m.t !== 'state' || !sane(m)) return;
@@ -482,11 +492,12 @@ function drawNet() {
   const saved = nick(store('trace_hunt_nick'));
   if (!net) { // 名前を入れる
     const inp = el('input'), lab = el('label', 'あなたの名前（8文字まで） '); inp.maxLength = 8; inp.value = saved; inp.id = 'nick'; inp.autocomplete = 'nickname'; lab.append(inp);
-    const go = () => { const n = nick(inp.value) || (net0 === 'new' ? '部屋主' : '友達'); store('trace_hunt_nick', n); const token = HuntNet.random(24);
-      if (net0 === 'new') { clearTimeout(timer); const { players, level, adv } = opts(); g = null; document.body.classList.add('lobby'); hosting(HuntNet.random(12), token, { players, level, adv }, [{ token, name: n, host: true }]).then(keepNet); drawNet(); }
-      else { store(NK, { role: 'guest', code: net0, token, at: Date.now() }); joining(net0, token, n); } };
-    inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };
-    box.append(el('h2', net0 === 'new' ? '友達とオンライン対戦' : '対戦に招待されています'), el('p', net0 === 'new' ? `上の設定（${$('s-players').value}人・コンピューターの強さ・条件）で部屋を作ります。友達が足りない席には、コンピューターが入ります。` : '名前を入れて参加してください。アカウントはいりません。端末どうしを直接つなぐので、知っている人の部屋だけに入ってください。', 'sm'), lab,
+    const pw = el('input'), plab = el('label', '合言葉 '), err = el('p', passErr, 'bad'); pw.maxLength = 20; pw.id = 'pass'; pw.autocomplete = 'off'; pw.value = net0 === 'new' ? newPass() : passTry; plab.append(pw); err.setAttribute('role', 'alert'); err.id = 'passerr';
+    const go = () => { const pass = passOf(pw.value); if (net0 === 'new' ? pass.length < 4 : !pass) { err.textContent = net0 === 'new' ? '合言葉は4文字以上にしてください。' : '合言葉を入れてください。'; pw.focus(); return; } passErr = ''; const n = nick(inp.value) || (net0 === 'new' ? '部屋主' : '友達'); store('trace_hunt_nick', n); const token = HuntNet.random(24);
+      if (net0 === 'new') { clearTimeout(timer); const { players, level, adv } = opts(); g = null; document.body.classList.add('lobby'); hosting(HuntNet.random(12), token, { players, level, adv, pass }, [{ token, name: n, host: true }]).then(keepNet); drawNet(); }
+      else { store(NK, { role: 'guest', code: net0, token, pass, at: Date.now() }); joining(net0, token, n, pass); } };
+    inp.onkeydown = pw.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };
+    box.append(el('h2', net0 === 'new' ? '友達とオンライン対戦' : '対戦に招待されています'), el('p', net0 === 'new' ? `上の設定（${$('s-players').value}人・コンピューターの強さ・条件）で部屋を作ります。友達が足りない席には、コンピューターが入ります。合言葉は自由に変えられます。` : '名前と、部屋を作った人から聞いた合言葉を入れて参加してください。アカウントはいりません。端末どうしを直接つなぐので、知っている人の部屋だけに入ってください。', 'sm'), row([lab, plab]), err,
       row([button(net0 === 'new' ? '部屋を作る' : '参加する', go, 'main', false, 'netgo'), button('やめる', () => { net0 = null; if (roomOf()) location.replace(location.href.split('#')[0]), location.reload(); drawNet(); }, '', false, 'netno')]));
     return;
   }
@@ -504,19 +515,20 @@ function drawNet() {
     box.append(el('h2', net.role === 'host' ? '友達を待っています' : '始まるのを待っています')); if (bad) box.append(el('p', bad, 'bad')); box.append(ul);
     if (net.role === 'host') {
       const inp = el('input', '', 'link'); inp.readOnly = true; inp.value = linkOf(); inp.id = 'link'; inp.onfocus = () => inp.select(); inp.setAttribute('aria-label', '招待リンク');
-      box.append(el('p', 'このリンクを友達に送ってください。リンクを知っている人は誰でも入れるので、知らない名前があれば「外す」を押してください。', 'sm'), inp, row([button('リンクを送る', () => share(), '', net.state !== 'ok', 'share'), button('この人数で始める', startNet, 'main', names.length < 2, 'start'), button('部屋を閉じる', quitNet, '', false, 'quit')]), el('p', '対戦が終わるまで、このページを閉じないでください。', 'sm'));
+      box.append(...(net.opt.pass ? [passLine()] : []), el('p', 'リンクを友達に送り、合言葉は電話など別の方法で伝えてください。知らない名前があれば「外す」を押してください。', 'sm'), ...((net.miss || 0) >= MISS ? [el('p', '合言葉の間違いが続いたため、新しい参加を止めました。部屋を閉じて、作り直してください。', 'bad')] : []), inp, row([button('リンクを送る', () => share(), '', net.state !== 'ok', 'share'), button('この人数で始める', startNet, 'main', names.length < 2, 'start'), button('部屋を閉じる', quitNet, '', false, 'quit')]), el('p', '対戦が終わるまで、このページを閉じないでください。', 'sm'));
     } else box.append(el('p', '部屋を作った人が始めると、地図が出ます。', 'sm'), row([button('部屋を出る', quitNet, '', false, 'quit')]));
   }
   if (net.note) box.append(el('p', net.note, 'sm'));
   if (had && $(had) && box.contains($(had))) $(had).focus({ preventScroll: true });
 }
+function passLine() { const p = el('p', '合言葉：'), b = el('strong', net.opt.pass); b.id = 'passnow'; b.style.fontSize = '1.4em'; p.append(b); return p; }
 async function share() {
   const url = linkOf(); net.note = '';
   try { if (navigator.share && matchMedia('(pointer:coarse)').matches) await navigator.share({ title: '痕跡推理 対戦版', text: '痕跡推理で対戦しよう', url }); else { await navigator.clipboard.writeText(url); net.note = 'リンクをコピーしました。'; } }
   catch (e) { if (e.name !== 'AbortError') net.note = 'リンクはこちらです： ' + url; }
   drawNet();
 }
-$('online').hidden = !canOnline; $('online').onclick = () => { net0 = 'new'; drawNet(); $('nick').focus(); };
+$('online').hidden = !canOnline; $('online').onclick = () => { net0 = 'new'; passErr = ''; drawNet(); $('nick').focus(); };
 addEventListener('hashchange', () => { if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
 
 // オンラインの続きか、招待リンクから来たか
@@ -525,13 +537,13 @@ function resumeNet() {
   if (!canOnline) return false;
   if (s && (Date.now() - s.at > 3 * 3600e3 || (s.role === 'guest' && s.code !== code) || (code && s.code !== code))) s = null;
   if (s && s.role === 'host') {
-    hosting(s.code, s.token, s.opt, s.members); net.no = s.no;
+    hosting(s.code, s.token, s.opt, s.members); net.no = s.no; net.miss = s.miss;
     if (s.g && s.g.online) { g = s.g; z = H.makePuzzle(g.seed, g.players, g.adv, g.key); $('s-players').value = g.players; humansMenu(1); land(); step(); } else { net.members = net.members.filter(m => m.host); document.body.classList.add('lobby'); humansMenu(1); }
     drawNet(); return true;
   }
   if (!code) return false;
   humansMenu(1); document.body.classList.add('lobby');
-  if (s) joining(code, s.token, nick(store('trace_hunt_nick')) || '友達'); else { net0 = code; drawNet(); }
+  if (s) joining(code, s.token, nick(store('trace_hunt_nick')) || '友達', s.pass); else { net0 = code; drawNet(); }
   return true;
 }
 
