@@ -1,7 +1,7 @@
 // オンライン対戦の通信。部屋を作った人の端末が進行役（host）になり、友達の端末（guest）と直接つなぐ。
 // 最初に相手を見つけるときだけ、PeerJS の無料の中継サーバーを使う。切れたら自動でつなぎ直す。
 (function () {
-  const PRE = 'tracehunt-', PING = 4000, LOST = 15000;
+  const PRE = 'tracehunt-', PING = 4000, LOST = 15000, MAX = 12, RATE = 40; // MAX=同時接続、RATE=10秒に受け取る合図の上限
   const make = id => window.HUNT_BROKER ? new window.Peer(id, window.HUNT_BROKER) : new window.Peer(id);
   const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), v => 'abcdefghjkmnpqrstuvwxyz23456789'[v % 31]).join('');
   const load = () => window.Peer ? Promise.resolve() : new Promise((ok, ng) => { const s = document.createElement('script'); s.src = 'lib/peerjs.min.js'; s.onload = ok; s.onerror = ng; document.head.append(s); });
@@ -17,10 +17,15 @@
       peer.on('disconnected', () => cb.status('wait'));
       peer.on('error', () => { if (peer.destroyed || peer.disconnected) cb.status('wait'); });
       peer.on('connection', c => {
+        if (links.size >= MAX) { c.on('open', () => c.close()); return; }
+        let from = Date.now(), n = 0;
         const link = { last: Date.now(), on: true, send: m => send(c, m), close: () => { links.delete(link); setTimeout(() => c.close(), 300); } };
         links.add(link);
-        c.on('data', m => { link.last = Date.now(); if (!link.on) { link.on = true; cb.up(link); } if (m && typeof m === 'object' && m.t !== 'ping') cb.msg(link, m); });
-        const gone = () => { if (links.delete(link)) { link.on = false; cb.down(link); } };
+        c.on('data', m => {
+          if (Date.now() - from > 10000) { from = Date.now(); n = 0; }
+          if (!links.has(link)) return; if (++n > RATE) { gone(); c.close(); return; } // 送りすぎは切る
+          link.last = Date.now(); if (!link.on) { link.on = true; cb.up(link); } if (m && typeof m === 'object' && m.t !== 'ping') cb.msg(link, m); });
+        function gone() { if (links.delete(link)) { link.on = false; cb.down(link); } }
         c.on('close', gone); c.on('error', gone);
       });
     }

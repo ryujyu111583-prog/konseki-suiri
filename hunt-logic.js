@@ -90,15 +90,22 @@
   }
   const common = (pool, ids) => ALL.filter(c => ids.every(k => pool[k].set[c]));
 
+  function secretRng(key) { // sfc32
+    let [a, b, c, d] = key.map(v => v | 0);
+    const next = () => { const t = (((a + b) | 0) + d) | 0; d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0; return (t >>> 0) / 4294967296; };
+    for (let i = 0; i < 20; i++) next();
+    return next;
+  }
   // 条件を無作為に選び、全マスを数えて「ちょうど1マス」かつ「誰の条件が欠けても1マスに決まらない」組だけ採用
-  function makePuzzle(seed, players, advanced) {
-    const rng = makeRng(seed * 7919 + players * 10 + (advanced ? 1 : 0));
+  // key（32ビットの数4つ）があれば、条件は地図と無関係なその値から選ぶ。オンライン対戦で、地図から条件と答えを逆算されないため
+  function makePuzzle(seed, players, advanced, key) {
+    const rng = makeRng(seed * 7919 + players * 10 + (advanced ? 1 : 0)), pick = key ? secretRng(key) : rng;
     for (let m = 0; m < 500; m++) {
       const map = makeMap(rng, advanced);
       if (!map) continue;
       const pool = makePool(map, advanced), ids = pool.map((_, k) => k);
       for (let t = 0; t < 300; t++) {
-        const clues = shuffle(ids, rng).slice(0, players);
+        const clues = shuffle(ids, pick).slice(0, players);
         const hit = common(pool, clues);
         if (hit.length !== 1) continue;
         if (!clues.every(k => common(pool, clues.filter(x => x !== k)).length > 1)) continue;
