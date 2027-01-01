@@ -34,7 +34,9 @@ button[aria-pressed=true]{background:var(--ink);color:#16352b}
 #setup{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding-bottom:10px}
 #setup label{display:grid;font-size:13px;color:var(--sub)}
 .play{display:grid;gap:12px}
-@media(min-width:900px){.play{grid-template:'i s' auto 'm s' auto 'a s' 1fr/minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:10px 18px}.info{grid-area:i}.map{grid-area:m}.act{grid-area:a}.side{grid-area:s}}
+@media(min-width:900px){.play{grid-template:'i s' auto 'm s' 1fr/minmax(0,1.35fr) minmax(0,1fr);align-items:start;gap:10px 18px}.info{grid-area:i}.map{grid-area:m}.right{grid-area:s}}
+/* PCでは、選んだマスの枠を右の列の一番上に置き、下の方の地図を見ているときも付いてくるようにする */
+.right{display:contents}@media(min-width:900px){body:not(.theater) .right{display:block;align-self:stretch}body:not(.theater) .act{position:sticky;top:0;z-index:2;background:var(--bg);padding:0 0 10px}body:not(.theater) #cell{margin-top:0}}
 #own{background:var(--ink);color:#16352b;border-radius:10px;padding:8px 14px}
 #msg{background:var(--deep);border-radius:10px;padding:10px 14px;margin:8px 0;min-height:70px;white-space:pre-line}
 #msg.good{box-shadow:inset 0 0 0 2px #7fe0a3}#msg.bad{box-shadow:inset 0 0 0 2px var(--bad)}
@@ -112,7 +114,7 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 #notes .row{margin-top:6px;gap:6px}#notes .nt{margin:0;align-items:center}#notes .nt h2{margin:0 6px 0 0}#logs{border-top:0}#logs:not([open]){padding-block:2px}#notes .row button{padding:4px 11px;font-size:14px}#list button[aria-pressed=true]{background:none;color:var(--ink)}
 #veil{background:#ffcf33;color:#16352b}#veil button{background:#16352b;color:#fff}#end{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}#end .sm{color:var(--sub)}.bar b{background:var(--ok)}
 .theater #legend,.theater #legend .sm{color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
-@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{display:contents}body:not(.theater) :is(#keys,#keysay){order:3}body:not(.theater) #legp{display:none}body:not(.theater) #own{order:3;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
+@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .right>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{display:contents}body:not(.theater) :is(#keys,#keysay){order:3}body:not(.theater) #legp{display:none}body:not(.theater) #own{order:3;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
 /* 右上の図鑑と設定 */
 header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:10px}header h1{margin:5px 0 0}header nav{display:flex;gap:8px;flex:none}header nav button{padding:6px 12px}.theater header{justify-content:flex-end}.theater header h1{display:none}
 dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:min(88vh,900px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 12px 48px #16352b66}dialog::backdrop{background:#16352b99}
@@ -186,6 +188,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <div id="wrap"><svg id="map" viewBox="0 0 372 330" tabindex="0" role="application" aria-label="地図。矢印キーでマスを選べます"><g id="land"></g><g id="over"></g></svg></div>
 <div id="legend"><span id="keys"></span><div id="keysay" class="sm" aria-live="polite"></div><p id="legp" class="sm">丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。<span id="leg3">ドラッグで回る、2本指かホイールで拡大、2本指か右ドラッグで移動。</span></p></div>
 </section>
+<div class="right">
 <section class="act"><div id="cell" aria-live="polite"></div></section>
 <section class="side">
 <div class="box" id="notes"></div>
@@ -203,6 +206,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <details><summary>条件の種類</summary><ul>
 <li>地形2種類のどちらか</li><li>ある地形から1マス以内</li><li>どちらかの縄張りから1マス以内</li><li>角獣、または翼獣の縄張りから2マス以内</li><li>祠、または塔から2マス以内</li><li>ある色の建物から3マス以内</li><li>上級では、黒い建物と、それぞれを否定した条件が加わります</li></ul></details>
 </section>
+</div>
 </div>
 </main>
 <dialog id="bookbox" aria-labelledby="bookh"><div class="dh"><h2 id="bookh">記録</h2><button type="button" data-close>閉じる</button></div><div class="db"><div id="tabs" class="pick2" role="group" aria-label="記録の種類"></div><div id="bookin"></div></div></dialog>
@@ -222,12 +226,12 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>図鑑・対戦の結果・手の質</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=ae10351f7b"></script>
-<script src="hunt-icons.js?v=ae10351f7b"></script>
-<script src="hunt-monsters.js?v=ae10351f7b"></script>
-<script src="hunt-net.js?v=ae10351f7b"></script>
-<script src="hunt-replay.js?v=ae10351f7b"></script>
-<script src="hunt-record.js?v=ae10351f7b"></script>
-<script src="hunt-app.js?v=ae10351f7b"></script>
+<script src="hunt-logic.js?v=1bcbcd1838"></script>
+<script src="hunt-icons.js?v=1bcbcd1838"></script>
+<script src="hunt-monsters.js?v=1bcbcd1838"></script>
+<script src="hunt-net.js?v=1bcbcd1838"></script>
+<script src="hunt-replay.js?v=1bcbcd1838"></script>
+<script src="hunt-record.js?v=1bcbcd1838"></script>
+<script src="hunt-app.js?v=1bcbcd1838"></script>
 </body>
 </html>
