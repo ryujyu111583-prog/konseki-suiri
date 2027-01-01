@@ -617,6 +617,7 @@ async function share() {
   catch (e) { if (e.name !== 'AbortError') net.note = 'リンクはこちらです： ' + url; }
   drawNet();
 }
+$('drill').hidden = /claude/.test(location.hostname); $('drill').onclick = () => { location.href = 'drill.html'; }; // Claude上では例題は別のページ
 $('online').hidden = !canOnline; $('online').onclick = () => { net0 = 'new'; passErr = ''; drawNet(); $('nick').focus(); };
 addEventListener('hashchange', () => { if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
 
