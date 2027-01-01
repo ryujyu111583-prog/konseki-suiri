@@ -125,7 +125,7 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 .calm .glow{animation:none}
 /* スマホでは、対戦の設定を1行にたたむ。「新しい対戦」を押すと開く */
 #fold{display:none}@media(max-width:899px){body:not(.theater) #setup{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px}body:not(.theater):is(.lobby,.online) #setup{display:none}
-body:not(.theater) #setup>button{grid-column:span 2;grid-row:1;padding:4px;font-size:14px;white-space:nowrap}body:not(.theater) #fold{display:block}body.t2:not(.theater) #setup>button:not(#new){font-size:12.5px;padding:4px 2px}#fold::after{content:"▾";margin-left:4px}#fold[aria-expanded=true]::after{content:"▴"}body:not(.theater) #setup .long{display:none}
+body:not(.theater) #setup>button{grid-column:span 2;grid-row:1;padding:4px;font-size:14px;white-space:nowrap}body:not(.theater) #setup>#drill{letter-spacing:-.06em;padding-inline:0}body:not(.theater) #fold{display:block}body.t2:not(.theater) #setup>button:not(#new){font-size:12.5px;padding:4px 2px}body.t2:not(.theater) #setup>button#drill:not(#new){font-size:11px;padding-inline:0}#fold::after{content:"▾";margin-left:4px}#fold[aria-expanded=true]::after{content:"▴"}body:not(.theater) #setup .long{display:none}
 body:not(.theater) #setup label{grid-column:span 3}body:not(.theater) #setup select{width:100%}body:not(.theater) #setup #new{grid-column:1/-1;grid-row:4;font-size:16px}
 body:not(.theater) #setup:not(.open) :is(label,#new){display:none}body:not(.theater) #setup:not(.open) #new{display:none}
 body:not(.theater) :is(#players,#msg,#bar){margin:0}
@@ -134,7 +134,7 @@ body:not(.theater) #own{order:0;flex:1 1 118px;min-width:0;padding:0;border-radi
 body:not(.theater) #own button{flex:1;text-align:left;padding:3px 10px;min-height:44px;border-radius:12px;background:var(--ink);color:var(--bg);border-color:var(--ink);line-height:1.25}body:not(.theater) #own button .sm{display:block;font-size:11px;color:inherit;font-weight:400;margin:0}body:not(.theater) #own button strong{font-size:15px;line-height:1.25}body:not(.theater) #own button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 body:not(.theater) #players{gap:0 10px}body:not(.theater) .pl{font-size:13px;gap:4px;padding-right:0}body:not(.theater) .pl i{width:14px;height:14px}body.online:not(.theater) #net:not(:has(h2)){display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 10px;margin-bottom:8px}body.online:not(.theater) #net:not(:has(h2)) p{margin:0;flex:1 1 90px;font-size:13px;line-height:1.35}body.online:not(.theater) #net:not(:has(h2)) .row{margin:0}body.online:not(.theater) #net:not(:has(h2)) button{padding:4px 10px;font-size:13px}body:not(.theater) :is(#players,#notes) .long{display:none}body:not(.theater) #msg{white-space:normal}body:not(.theater) #keysay:not(.on){display:none}body:not(.theater) .box{padding:10px 12px}body:not(.theater) #msg{padding:8px 14px;font-size:15px;line-height:1.5}body:not(.theater) #cams:not([hidden]){display:contents}body:not(.theater) #bar{position:relative}body:not(.theater) #cams button:not([data-v=top]){position:absolute;z-index:3;top:calc(100% + 18px);width:44px;height:44px}body:not(.theater) #cams [data-v=out]{right:-8px}body:not(.theater) #cams [data-v=in]{right:42px}body:not(.theater) #cams [data-v=right]{right:92px}body:not(.theater) #cams [data-v=left]{right:142px}body:not(.theater) #cams button{padding:4px 9px;font-size:14px}body:not(.theater) #own>span{flex:1}body:not(.theater) :is(#own,#keys) .long{display:none}body:not(.theater) #own button{padding:4px 12px}
 body:not(.theater) #zoom{margin-left:auto;padding-inline:12px}body:not(.theater) #zoom:not([hidden])~#theater{margin-left:0}body:not(.theater) #cell{min-height:0}
-body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0}}@media(max-width:359px){h1 small{display:none}#cell .acts:has(:nth-child(5)){flex-wrap:wrap}#cell .acts:has(:nth-child(5)) button{flex-basis:30%}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
+body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0;flex-wrap:nowrap;line-height:1.35}body:not(.theater) #keysay span{flex:1}body:not(.theater) #keysay button{flex:none}}@media(max-width:359px){h1 small{display:none}body:not(.theater) #setup>#drill{font-size:12px}#cell .acts:has(:nth-child(5)){flex-wrap:wrap}#cell .acts:has(:nth-child(5)) button{flex-basis:30%}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
 /* 棋譜 */
 #repbox{width:min(1120px,calc(100vw - 20px));max-height:min(94vh,1000px)}#rmap{display:block;width:100%;height:auto;border-radius:12px;background:var(--map)}.rgrid{display:grid;gap:12px;margin:12px 0}@media(min-width:820px){.rgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .pick2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick2 button{padding:4px 12px;font-size:14px}.pick2 i,.sumup i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.5px solid #16352b;margin-right:6px;vertical-align:-2px;flex:none}
@@ -157,7 +157,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <label for="s-adv">条件<select id="s-adv"><option value="0">通常（23種類）</option><option value="1">上級（48種類）</option></select></label>
 <button id="new" class="main" type="button">この設定で新しく始める</button>
 <button id="online" type="button" hidden><span class="long">友達と</span>オンライン<span class="long">対戦</span></button>
-<button id="drill" type="button" hidden>例題<span class="long">で練習</span></button>
+<button id="drill" type="button" hidden>チュートリアル</button>
 </div>
 <section id="net" class="box" hidden></section>
 <section id="end" hidden tabindex="-1"></section>
@@ -183,7 +183,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <section class="side">
 <div class="box" id="notes"></div>
 <details id="logs" class="box" open><summary>これまでの動き</summary><ol id="log"></ol></details>
-<details><summary>遊び方</summary><p>丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。地図の下の森や塔などを押すと、その場所が光ります。違う種類をいくつか選ぶと、重なる所だけが光ります。</p><ol>
+<details><summary>遊び方</summary><p>丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。地図の下のボタンを押すと、条件と同じ範囲が光ります（祠・塔・縄張りは2マス以内、角獣と翼獣を両方選ぶと「どちらかの縄張りから1マス以内」）。違う種類をいくつか選ぶと、重なる所だけが光ります。</p><ol>
 <li>地図のどこか1マスに、モンスターがいます。全員が居場所の条件を1つずつ、秘密で持っています。同じ条件の人はいません。</li>
 <li>全員の条件に合うマスは、108マスのうち1つだけです。始める前にプログラムが全マスを数えて確かめています。</li>
 <li>最初に、全員が「自分の条件に合わないマス」へ✕を2つ置きます。</li>
@@ -214,10 +214,10 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=2bb48f7e41"></script>
-<script src="hunt-monsters.js?v=2bb48f7e41"></script>
-<script src="hunt-net.js?v=2bb48f7e41"></script>
-<script src="hunt-replay.js?v=2bb48f7e41"></script>
-<script src="hunt-app.js?v=2bb48f7e41"></script>
+<script src="hunt-logic.js?v=7ce4b46acb"></script>
+<script src="hunt-monsters.js?v=7ce4b46acb"></script>
+<script src="hunt-net.js?v=7ce4b46acb"></script>
+<script src="hunt-replay.js?v=7ce4b46acb"></script>
+<script src="hunt-app.js?v=7ce4b46acb"></script>
 </body>
 </html>

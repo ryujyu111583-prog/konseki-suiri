@@ -63,6 +63,12 @@
     else out.push({ t: '組み合わせごとに、残るマスを数える', lines: [...rows.map(x => `${by(x)} → ${list(x.cells)}（${x.cells.length}マス）${x.cells.length === 1 ? ' ← 成り立つ' : ''}`), `答えは必ず1マスなので、0マスや2マス以上になる組み合わせは外れます。答えは${cell(z.target)}です。`], cells: [z.target], last: true });
     return out;
   }
-  const api = { COLS, ROWS, N, ALL, TERRAINS, LEVELS, cell, xy, near, make, steps, remain, combos, clash };
+  // チュートリアルの盤面（固定）。赤のB2の✕で1つ、C2の○で2つ消え、残った条件と黄の条件に合うのはC1だけになる
+  function lesson() {
+    const map = { terrain: ['森', '山', '森', '砂漠', '山', '海', '海', '砂漠', '山', '森', '海', '砂漠'], tower: ALL.map(i => i === 3 || i === 11) }, P = pool(map), k = t => P.find(x => x.text === t), id = n => ALL.find(i => cell(i) === n);
+    return { level: -1, map, own: k('森か山'), target: id('C1'), mine: [], first: id('D1'), no: id('B2'), ask: id('C2'),
+      others: [{ list: ['森か海', '塔から1マス以内', '山か砂漠', '塔があるマス'].map(k), truth: k('塔から1マス以内'), marks: [] }] };
+  }
+  const api = { lesson, COLS, ROWS, N, ALL, TERRAINS, LEVELS, cell, xy, near, make, steps, remain, combos, clash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else window.Drill = api;
 })();

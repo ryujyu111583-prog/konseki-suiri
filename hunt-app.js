@@ -1,5 +1,5 @@
 {
-const VER = '?v=2bb48f7e41'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=7ce4b46acb'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -20,10 +20,13 @@ const ART = {
   角獣: () => '<path d="M-5.5-3Q-12-5-10.5-12-7-7-2.5-6.5H2.5Q7-7 10.5-12 12-5 5.5-3L4 6Q0 11-4 6z" fill="#a32017" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/><path d="M-3-.6l2 1M3-.6l-2 1M-1.4 6.4h.1M1.4 6.4h.1" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
   翼獣: () => '<path d="M0-5Q2-9 5-6.6L3.4-3.4Q9-9.5 14-6.5 10.5-4.6 10 0 7-1 5 2 3 2.4 1.6 4L3 9.5 0 7.6-3 9.5-1.6 4Q-3 2.4-5 2-7-1-10 0-10.5-4.6-14-6.5-9-9.5-3.4-3.4-2-4.6 0-5z" fill="#fff" stroke="#1d3d6b" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>'
 };
-const SPOT = { ...Object.fromEntries(H.TERRAINS.map(t => [t, i => z.map.terrain[i] === t])), 祠: i => z.map.build[i] && z.map.build[i].type === '祠', 塔: i => z.map.build[i] && z.map.build[i].type === '塔', 角獣: i => z.map.beast[i] === '角獣', 翼獣: i => z.map.beast[i] === '翼獣' };
-// 凡例は複数選べる。同じ種類どうし（森と山など）は「どちらか」、違う種類（山と角獣など）は「重なる所」
-const KINDS = [H.TERRAINS, ['祠', '塔'], ['角獣', '翼獣']], spots = () => KINDS.map(a => a.filter(k => spot && spot.includes(k))).filter(a => a.length);
-const litSet = () => spot ? H.ALL.map(i => spots().every(a => a.some(k => SPOT[k](i)))) : hl === null ? null : z.pool[hl].set;
+const SPOT = [...H.TERRAINS, '祠', '塔', '角獣', '翼獣']; // 凡例のボタン
+// 凡例は複数選べる。光る範囲は実際の条件と同じ（祠・塔・縄張りは2マス以内、縄張りを両方選ぶと「どちらかから1マス以内」）。地形どうしは「どちらか」、ほかは「重なる所」
+const spots = () => {
+  const has = k => spot.includes(k), T = H.TERRAINS.filter(has), B = ['角獣', '翼獣'].filter(has), clue = t => { const q = z.pool.find(q => q.text === t); return [t, i => q.set[i]]; };
+  return [...(T.length ? [[T.join('か'), i => T.includes(z.map.terrain[i])]] : []), ...['祠', '塔'].filter(has).map(k => clue(k + 'から2マス以内')), ...(B.length ? [clue(B.length > 1 ? 'どちらかの縄張りから1マス以内' : B[0] + 'の縄張りから2マス以内')] : [])];
+};
+const litSet = () => { if (!spot) return hl === null ? null : z.pool[hl].set; const a = spots(); return H.ALL.map(i => a.every(x => x[1](i))); };
 const cx = i => 21 + 30 * H.col(i), cy = i => 18 + 34.64 * (H.row(i) + (H.col(i) & 1) / 2);
 const LINE = { 角獣: { band: '#fff', line: '#e0140f' }, 翼獣: { band: '#0b1424', line: '#fff', dash: 1 } };
 const corner = (i, k, r) => [cx(i) + r * Math.cos(k * Math.PI / 3), cy(i) + r * Math.sin(k * Math.PI / 3)];
@@ -290,14 +293,14 @@ function draw() {
     const b = button('', () => { spot = null; hl = hl === z.clues[v] ? null : z.clues[v]; draw(); }, '', false, 'ownmap'); b.append(el('span', '地図で', 'long'), '光らせる'); b.setAttribute('aria-pressed', hl === z.clues[v] && !spot);
     if (slim) { b.replaceChildren(el('span', '自分の条件 ▸ 光る', 'sm'), t.querySelector('strong')); own.replaceChildren(b); } else own.replaceChildren(t, b);
   }
-  $('keys').replaceChildren(...Object.keys(SPOT).map(k => {
-    const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
-    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', k + (LINE[k] ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
+  $('keys').replaceChildren(...SPOT.map(k => {
+    const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + SPOT.indexOf(k));
+    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', LINE[k] ? k + 'の縄張りから2マス以内' : SYM[k] ? k : k + 'から2マス以内'); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
   }));
   const ks = $('keysay'); ks.className = spot ? 'on' : 'sm';
   if (spot) {
     const n = litSet().filter(Boolean).length;
-    ks.replaceChildren(el('span', `${spots().map(a => a.map(k => k + (k.endsWith('獣') ? 'の縄張り' : '')).join('か')).join(' ＆ ')}：${n ? n + 'マス' : '重なる所はありません'}`), button('全部消す', () => { spot = null; draw(); $('key0').focus({ preventScroll: true }); }, '', false, 'keyoff'));
+    ks.replaceChildren(el('span', `${spots().map(a => a[0]).join(' ＆ ')}：${n ? n + 'マス' : '重なる所はありません'}`), button('全部消す', () => { spot = null; draw(); $('key0').focus({ preventScroll: true }); }, '', false, 'keyoff'));
   } else ks.textContent = '押すと光ります。いくつも選ぶと重なる所だけ。';
   const veil = !g.online && !g.done && human(p) && v !== p;
   $('veil').hidden = !veil;
@@ -633,7 +636,7 @@ async function share() {
   catch (e) { if (e.name !== 'AbortError') net.note = 'リンクはこちらです： ' + url; }
   drawNet();
 }
-$('drill').hidden = /claude/.test(location.hostname); $('drill').onclick = () => { location.href = 'drill.html'; }; // Claude上では例題は別のページ
+$('drill').hidden = /claude/.test(location.hostname); $('drill').onclick = () => { location.href = 'drill.html'; }; // Claude上ではチュートリアルは別のページ
 $('online').hidden = !canOnline; $('online').onclick = () => { fold(true); net0 = 'new'; passErr = ''; drawNet(); $('nick').focus(); };
 addEventListener('hashchange', () => { if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
 
