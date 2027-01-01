@@ -100,10 +100,10 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 .pl{border:0;border-bottom:4px solid transparent;border-radius:0;padding:2px 6px 3px 0;font-weight:500}.pl.now{border-color:var(--acc);box-shadow:none;font-weight:700}.pl i{border:1.5px solid var(--ink)}
 #msg{background:var(--panel)}#msg.good,#review.good{box-shadow:inset 0 0 0 2px var(--ok)}#msg.bad,#review.bad{box-shadow:inset 0 0 0 2px var(--bad)}#net .bad{color:var(--bad)}
 #wrap{background:var(--map)}#stage{background:radial-gradient(ellipse at 50% 30%,#3f6a5c,#1b332b 55%,#0a1512)}#stage #load{color:#eaf4ef}.theater #stage:not([hidden])~#legend>:is(.sm,#keysay){color:#eaf4ef;text-shadow:0 1px 3px #000,0 0 6px #000}.theater #stage:not([hidden])~#legend button{text-shadow:none}.theater #bar button[aria-pressed=true],.theater #bar #theater{box-shadow:0 0 0 2px #eaf4ef}@media(max-width:899px){body:not(.theater) #stage{height:clamp(300px,92vw,62vh)}}
-/* 推理メモの一覧。短い条件（森か山など）は3列、長い条件は2列。外した条件は取り消し線だけで示す */
-#list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px}#list li{flex:1 0 auto;max-width:34%;letter-spacing:-.03em;display:grid;background:var(--card);border:1.5px solid var(--line);border-radius:12px}#list li.neg{flex:0 0 calc((100% - 8px)/3)}#list li.long2{flex:0 0 calc(50% - 2px);max-width:none;letter-spacing:0}@media(max-width:379px){body:not(.theater) #list li:not(.long2){letter-spacing:-.05em}body:not(.theater) #list li:not(.long2) button{padding-inline:1px}}#list .br{max-width:none;flex:0 0 100%;height:0;margin-top:-4px;border:0}
-#list li.hit{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#list li.out{background:transparent;border-style:dashed}#list button{background:none;border:0;border-radius:11px;box-shadow:none;font-weight:500;font-size:13px;line-height:1.25;padding:2px;min-height:38px;text-align:center}#list .long2 button{padding:2px 6px;font-size:13.5px}#list .gone{color:var(--sub);text-decoration:line-through;text-decoration-thickness:2px}#list .gone span{text-decoration:inherit}
-@media(min-width:1200px){body:not(.theater) #list li.long2{flex-basis:calc((100% - 8px)/3)}}
+/* 推理メモの一覧。「どちらか」「1マス以内」などの行にまとめ、絵と短い名前で示す。外した条件は薄くして横線を引く */
+#list{margin:8px 0 0;display:grid;gap:6px}#list .gr{display:grid;grid-template-columns:50px minmax(0,1fr);gap:4px;align-items:center}#list .gl{font-size:12px;font-weight:700;line-height:1.25;color:var(--sub);text-align:center}#list ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}#list .near ul{--n:13}#list .near li{grid-column:span 2}#list .near .w{grid-column:span 3}#list li{display:grid;background:var(--card);border:1.5px solid var(--line);border-radius:10px;position:relative}
+#list li.hit{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#list li.out{background:transparent;border-style:dashed}#list button{background:none;border:0;border-radius:9px;box-shadow:none;min-height:44px;padding:2px 0;display:flex;justify-content:center;align-items:center;gap:1px;color:var(--ink)}#list .u{display:grid;justify-items:center;font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap}#list .u>span:first-child{display:flex}#list svg{width:22px;height:22px;display:block}#list .gone{opacity:.42}#list li.out::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:2.5px;margin-top:-1px;border-radius:2px;background:var(--ink);opacity:.75;pointer-events:none}#list .not .gl{color:var(--bad)}
+@media(max-width:374px){#list .gr{grid-template-columns:minmax(0,1fr);gap:2px}#list .gl{text-align:left}}body.t1 #list .gr,body.t2 #list .gr{grid-template-columns:minmax(0,1fr);gap:2px}body.t1 #list .gl,body.t2 #list .gl{text-align:left}body.t2:not(.theater) #list .two ul{--n:4!important}body.t2:not(.theater) #list .near ul{--n:14}body.t2:not(.theater) #list .near .w{grid-column:span 4}#list .two .u{letter-spacing:-.05em}@media(max-width:374px){body.t2:not(.theater) #list .gr:not(.near) ul{--n:3!important}body.t2:not(.theater) #list .near ul{--n:8}}@media(min-width:1200px){#list .gl{font-size:13px}#list .gr{grid-template-columns:56px minmax(0,1fr)}#list .u{font-size:12px}}
 #pen{display:flex;gap:0;margin-left:auto}#notes #pen button{border-radius:12px 0 0 12px}#notes #pen button+button{border-radius:0 12px 12px 0;border-left:0}#notes .cnt{align-items:center}#notes .cnt p{margin:0}
 /* 質問・探索・✕のボタン。入るときはマスの名前と同じ段に並べる */
 #cell .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}#cell .top h2{margin:0}#cell .acts{display:flex;gap:6px;margin:0 0 2px;flex:1 1 var(--w,0)}#cell .acts[hidden]{display:none}
@@ -220,10 +220,10 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=f0fd62285f"></script>
-<script src="hunt-monsters.js?v=f0fd62285f"></script>
-<script src="hunt-net.js?v=f0fd62285f"></script>
-<script src="hunt-replay.js?v=f0fd62285f"></script>
-<script src="hunt-app.js?v=f0fd62285f"></script>
+<script src="hunt-logic.js?v=71b466d2df"></script>
+<script src="hunt-monsters.js?v=71b466d2df"></script>
+<script src="hunt-net.js?v=71b466d2df"></script>
+<script src="hunt-replay.js?v=71b466d2df"></script>
+<script src="hunt-app.js?v=71b466d2df"></script>
 </body>
 </html>

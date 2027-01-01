@@ -1,5 +1,5 @@
 {
-const VER = '?v=f0fd62285f'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=71b466d2df'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -28,6 +28,8 @@ const spots = () => {
 };
 const litSet = () => { if (!spot) return hl === null ? null : z.pool[hl].set; const a = spots(); return H.ALL.map(i => a.every(x => x[1](i))); };
 const cx = i => 21 + 30 * H.col(i), cy = i => 18 + 34.64 * (H.row(i) + (H.col(i) & 1) / 2);
+// 地形・建物・獣の絵。地図の下のボタンと推理メモで同じものを使う。祠と塔は、色の条件と間違えないよう文字と同じ色にする
+const icon = (k, c = 'currentColor') => `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k](c)}</svg>`;
 const LINE = { 角獣: { band: '#fff', line: '#e0140f' }, 翼獣: { band: '#0b1424', line: '#fff', dash: 1 } };
 const corner = (i, k, r) => [cx(i) + r * Math.cos(k * Math.PI / 3), cy(i) + r * Math.sin(k * Math.PI / 3)];
 const hex = (i, r) => [0, 1, 2, 3, 4, 5].map(k => corner(i, k, r).map(v => v.toFixed(1)).join()).join(' ');
@@ -243,19 +245,20 @@ function drawNotes() {
   // 押したときの働き。自動のときは、消す操作はない
   const erase = pen && !g.auto, seg = el('span'), cnt = row([el('p', `残り${left}個`, 'sm'), el('p', '押すと', 'sm'), seg]); seg.id = 'pen'; cnt.classList.add('cnt'); cnt.children[1].style.marginLeft = 'auto'; seg.style.marginLeft = 0;
   for (const [t, v] of [['消す', true], ['光る', false]]) { const b = button(t, () => { pen = v; draw(); }, '', v && g.auto, v ? 'pen1' : 'pen0'); b.setAttribute('aria-pressed', erase === v); b.setAttribute('aria-label', v ? '条件を押すと候補から消す' : '条件を押すと地図で光る'); seg.append(b); }
-  box.append(cnt); let kind = null;
-  const ul = el('ul'); ul.id = 'list';
+  box.append(cnt);
+  // 「どちらか」「1マス以内」などでまとめ、条件は地図の下と同じ絵で並べる。読み上げには元の文を使う
+  const list = el('div'), groups = new Map(); list.id = 'list';
   z.pool.forEach((q, k) => {
-    if (k === own) return;
-    const li = el('li'), off = gone.includes(k); if (off && tidy) return;
-    const b = button(q.text, () => { if (erase) { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); return; } spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, off ? 'gone' : '', false, 'n' + k); const cut = (q.text.includes('から') ? q.text.indexOf('から') : q.text.indexOf('でも')) + 2; if (cut > 1) { const t = el('span', q.text.slice(cut)); t.style.display = 'inline-block'; b.replaceChildren(q.text.slice(0, cut), t); } // 「から」の後ろで改行させる
-    const wide = q.text.includes('から'); li.className = (off ? 'out' : '') + (hl === k ? ' hit' : '') + (wide ? ' long2' : q.text.includes('でも') ? ' neg' : '');
-    if (kind !== null && wide !== kind) { const br = el('li', '', 'br'); br.setAttribute('role', 'presentation'); ul.append(br); } kind = wide; // 短い条件と長い条件の間で段を変える
-    b.setAttribute('aria-pressed', hl === k);
-    b.setAttribute('aria-label', q.text + (off ? '（外した）' : ''));
-    li.append(b); ul.append(li);
+    const off = gone.includes(k); if (k === own || off && tidy) return;
+    const m = /^(.+)から(\d)マス以内/.exec(q.text), what = m ? m[1] : q.text, d = m ? +m[2] : 0, title = m ? `${d}マス以内${q.neg ? 'ではない' : ''}` : q.neg ? 'どちらでもない' : 'どちらか';
+    const u = (name, ...svg) => { const x = el('span', '', 'u'), y = el('span'); y.innerHTML = svg.join(''); x.append(y, name); return x; }, color = Object.keys(BC).find(c => what.startsWith(c + '色')), names = color ? [] : what.startsWith('どちらか') ? H.BEASTS : [...H.TERRAINS, ...H.BEASTS, ...H.BUILDS].filter(t => what.includes(t));
+    if (!groups.has(title)) { const box2 = el('div', '', 'gr' + (d === 1 ? ' near' : d ? '' : ' two') + (q.neg ? ' not' : '')), ul = el('ul'), h = el('span', '', 'gl'); h.id = 'gl' + groups.size; for (const t of m ? [`${d}マス`, '以内', ...(q.neg ? ['ではない'] : [])] : q.neg ? ['どちら', 'でもない'] : ['どちらか']) { const w = el('span', t); w.style.display = 'inline-block'; h.append(w); } ul.setAttribute('aria-labelledby', h.id); if (d !== 1) ul.style.setProperty('--n', d ? [0, 0, 4, g.adv ? 4 : 3][d] : 5); box2.append(h, ul); groups.set(title, ul); list.append(box2); }
+    const b = button('', () => { if (erase) { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); return; } spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, off ? 'gone' : '', false, 'n' + k);
+    b.append(...(color ? [u(color + '色の建物', icon('祠', BC[color]), icon('塔', BC[color]))] : what.startsWith('どちらか') ? [u(names.join('か'), ...names.map(t => icon(t)))] : names.map(t => u(t, icon(t)))));
+    b.setAttribute('aria-pressed', hl === k); b.setAttribute('aria-label', q.text + (off ? '（外した）' : '')); b.title = q.text;
+    const li = el('li', '', (off ? 'out' : '') + (hl === k ? ' hit' : '') + (what.startsWith('どちらか') ? ' w' : '')); li.append(b); groups.get(title).append(li);
   });
-  box.append(ul);
+  box.append(list);
 }
 
 // 見つけたモンスターの紹介と図鑑（人間が勝ったときだけ図鑑に載る）
@@ -311,7 +314,7 @@ function draw() {
   }
   $('keys').replaceChildren(...SPOT.map(k => {
     const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + SPOT.indexOf(k));
-    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', LINE[k] ? k + 'の縄張りから2マス以内' : SYM[k] ? k : k + 'から2マス以内'); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
+    b.innerHTML = icon(k); b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', LINE[k] ? k + 'の縄張りから2マス以内' : SYM[k] ? k : k + 'から2マス以内'); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
   }));
   const ks = $('keysay'); ks.className = spot ? 'on' : 'sm';
   if (spot) {
