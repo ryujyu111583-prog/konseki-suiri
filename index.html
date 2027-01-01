@@ -119,6 +119,12 @@ dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:mi
 fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}.pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{position:relative;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.pick span{display:block;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:14px;font-weight:700;background:var(--card)}.pick input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}fieldset .sm{margin-top:6px}
 .t1 :is(#setup,#net,#end,#own,#players,#msg,#cell,.side>*,dialog .db){zoom:1.15}.t2 :is(#setup,#net,#end,#own,#players,#msg,#cell,.side>*,dialog .db){zoom:1.3}
 .calm .glow{animation:none}
+/* 棋譜 */
+#repbox{width:min(1120px,calc(100vw - 20px));max-height:min(94vh,1000px)}#rmap{display:block;width:100%;height:auto;border-radius:12px;background:var(--map)}.rgrid{display:grid;gap:12px;margin:12px 0}@media(min-width:820px){.rgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
+.pick2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick2 button{padding:4px 12px;font-size:14px}.pick2 i,.sumup i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.5px solid #16352b;margin-right:6px;vertical-align:-2px;flex:none}
+.rnav{display:flex;flex-wrap:wrap;gap:6px}#rbar{width:100%;min-height:40px;accent-color:var(--acc);margin:4px 0}#repbox .rt{font-size:17px;line-height:1.45;margin:14px 0 4px;padding:0;border:0;scroll-margin-top:84px;min-height:2.9em}@media(min-width:820px){#repbox .rt{min-height:0}}.rn strong{font-size:1.3em}.why{background:var(--panel);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:15px}.why p{margin-bottom:6px}.why ul{margin:0;padding-left:1.2em}.why .tip{font-weight:700;color:var(--acc2,#a83410)}.dark .why .tip{color:var(--acc)}
+.chart{cursor:pointer;margin-top:8px}.chart svg{display:block;max-width:100%}.sumup{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}.sumup li{display:flex;background:var(--panel);border-radius:12px;padding:10px 12px}.sumup li>div{flex:1}.sumup i{margin-top:5px}.sumup button{display:block;width:100%;text-align:left;margin-top:6px;font-size:14px}
+#replay{margin-top:12px}
 .fm{--font:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Kosugi Maru","HG丸ｺﾞｼｯｸM-PRO"}.fs{--font:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif}.fm .acts button,.fs .acts button{font-family:inherit}
 .dh+.db h3{font-size:17px;margin:22px 0 10px;padding-top:16px;border-top:1.5px solid var(--line)}.dh+.db h3:first-child{margin-top:0;padding-top:0;border:0}
 [hidden]{display:none!important}
@@ -174,6 +180,7 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 </div>
 </main>
 <dialog id="bookbox" aria-labelledby="bookh"><div class="dh"><h2 id="bookh">モンスター図鑑</h2><button type="button" data-close>閉じる</button></div><div class="db" id="bookin"></div></dialog>
+<dialog id="repbox" aria-labelledby="reph"><div class="dh"><h2 id="reph">棋譜</h2><button type="button" data-close>閉じる</button></div><div class="db" id="repin"></div></dialog>
 <dialog id="setbox" aria-labelledby="seth"><div class="dh"><h2 id="seth">設定</h2><button type="button" data-close>閉じる</button></div><div class="db">
 <h3>見た目</h3>
 <fieldset><legend>画面の色</legend><div class="pick" data-set="theme"></div></fieldset>
@@ -191,6 +198,7 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 <script src="hunt-logic.js"></script>
 <script src="hunt-monsters.js"></script>
 <script src="hunt-net.js"></script>
+<script src="hunt-replay.js"></script>
 <script src="hunt-app.js"></script>
 </body>
 </html>

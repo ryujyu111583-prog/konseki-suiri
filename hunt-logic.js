@@ -188,6 +188,16 @@
     }
     return { who, count, cell, total };
   }
+  // 棋譜用：me から見て、まだ答えになり得るマスと、相手ごとに残る条件。deep なら「答えは1マスだけ」も使う
+  function insight(z, marks, me, deep) {
+    const left = ALL.slice(0, z.players).map(p => p === me ? [z.clues[me]] : candidates(z, marks, p, z.clues[me]));
+    let cells = ALL.map(c => left.every(l => l.some(k => z.pool[k].set[c]))), rough = false;
+    if (deep) {
+      rough = left.reduce((n, l) => n * l.length, 1) > MANY; // 組が多すぎる間は、駒だけの結果で代える
+      if (!rough) { const w = worlds(z, marks, me, 0); cells = ALL.map(c => w.cell[c] > 0); w.who.forEach((p, i) => { left[p] = left[p].filter(k => w.count[i][k]); }); }
+    }
+    return { cells, left, n: cells.filter(Boolean).length, rough };
+  }
   function masterTurn(z, marks, me, level, rng) {
     const { who, count, cell, total } = worlds(z, marks, me, LEVELS[level].slack, rng);
     if (!total) return null;
@@ -241,7 +251,7 @@
   }
 
   const api = { COLS, ROWS, N, ALL, NEAR, TERRAINS, BEASTS, BUILDS, COLORS, LEVELS, col, row, cellName, dist, makeRng,
-    makePuzzle, makePool, common, fits, blocked, has, canAsk, cubeSpots, ask, search, candidates, chances, cpuCube, cpuTurn };
+    makePuzzle, makePool, common, fits, blocked, has, canAsk, cubeSpots, ask, search, candidates, chances, cpuCube, cpuTurn, insight };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Hunt = api;
 })(typeof window !== 'undefined' ? window : globalThis);

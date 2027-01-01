@@ -46,7 +46,7 @@ const log = t => g.log.unshift(t);
 const ox = yes => yes ? '○' : '✕';
 
 function begin(o) {
-  g = { ...o, marks: [], turn: 0, phase: 'setup', notes: Array.from({ length: o.humans }, () => ({})), auto: false, log: [], seen: 0, done: false, viewer: o.humans === 1 ? 0 : null, ...o.extra }; delete g.extra;
+  g = { ...o, marks: [], rec: [], turn: 0, phase: 'setup', notes: Array.from({ length: o.humans }, () => ({})), auto: false, log: [], seen: 0, done: false, viewer: o.humans === 1 ? 0 : null, ...o.extra }; delete g.extra;
   z = H.makePuzzle(g.seed, g.players, g.adv, g.key);
   sel = hl = tab = spot = null;
   $('end').hidden = true; land(); step();
@@ -74,11 +74,13 @@ function next() {
   if (human(cur()) && g.humans === 1) say((g.phase === 'act' && g.log[0] ? g.log.slice(0, g.players - 1).reverse().join('\n') + '\n' : '') + guide());
   step();
 }
+// 棋譜の記録。k=種類、p=動いた人、to=聞かれた人、c=マス、n=そこまでの駒の数、t=手番
+function note(k, p, c, to) { if (g.rec) g.rec.push({ k, p, c, ...(to === undefined ? {} : { to }), n: g.marks.length, t: g.turn }); }
 function cube(p, c) {
-  if (c !== null) { g.marks.push({ p, c, yes: false }); log(`${name(p)}が${H.cellName(c)}に✕を置いた`); }
+  if (c !== null) { g.marks.push({ p, c, yes: false }); note('cube', p, c); log(`${name(p)}が${H.cellName(c)}に✕を置いた`); }
 }
 function doAsk(p, target, c) {
-  const yes = H.ask(z, g.marks, target, c);
+  const yes = H.ask(z, g.marks, target, c); note('ask', p, c, target);
   log(`${name(p)}が${name(target)}に${H.cellName(c)}を質問 → ${ox(yes)}`);
   return yes;
 }
@@ -90,7 +92,7 @@ function addBook(id, key) {
   x.n++; r[id] = x; r.last = key; if (!had) store(BOOK, [...book(), id]); store(REC, r);
 }
 function doSearch(p, c) {
-  const r = H.search(z, g.marks, p, c);
+  const r = H.search(z, g.marks, p, c); note('search', p, c);
   log(`${name(p)}が${H.cellName(c)}を探索 → ${r.replies.map(x => PN[x.p] + ox(x.yes)).join(' ')}`);
   if (r.win) {
     const m = Monsters.pick(z); g.done = true; g.winner = p; say(`${name(p)}が${H.cellName(c)}で${m.name}を見つけました！`, 'good');
@@ -261,7 +263,7 @@ function monsterCard() {
 function drawEnd() {
   const box = $('end'); box.hidden = !g.done;
   if (!g.done) return;
-  box.replaceChildren(el('h2', `${name(g.winner)}の勝ち`), el('p', `${H.cellName(z.target)}（${z.map.terrain[z.target]}）にいました。${Math.max(1, g.turn - g.players * 2 + 1)}手番で決着。`), monsterCard());
+  box.replaceChildren(el('h2', `${name(g.winner)}の勝ち`), el('p', `${H.cellName(z.target)}（${z.map.terrain[z.target]}）にいました。${Math.max(1, g.turn - g.players * 2 + 1)}手番で決着。`), monsterCard(), button('棋譜で振り返る', openReplay, 'main', false, 'replay'), el('p', '1手ずつ戻して、誰がどう候補を絞っていったかを見られます。', 'sm'));
   const h = el('h2', '条件を重ねると、本当に1マスになる'); h.style.cssText = 'font-size:18px;margin-top:12px'; box.append(h);
   const bars = [['地図全体', 108]];
   z.clues.forEach((k, p) => bars.push([`${PN[p]}：${z.pool[k].text}`, H.common(z.pool, z.clues.slice(0, p + 1)).length]));
@@ -331,6 +333,14 @@ function openBook() {
   box.replaceChildren(el('p', `${all.length}種類のうち${n}種類を見つけました`), bar, el('p', n === all.length ? '全種類を見つけました！' : '対戦で、誰より先に自分で居場所を当てると載ります。', 'sm'), ul);
   $('bookbox').showModal(); $('bookbox').scrollTop = 0;
 }
+// ---- 棋譜 ----
+let rep = null;
+function openReplay() {
+  if (!g || !g.done) return;
+  rep = window.HuntReplay({ z, g: { ...g, marks: g.marks.slice() }, el, button, name, PN, PC, TC, mark, hex, cx, cy, land: $('land').innerHTML, box: $('repin'), me: g.viewer || 0 });
+  $('repbox').showModal(); $('repbox').scrollTop = 0; rep.start();
+}
+$('repbox').addEventListener('close', () => { if (rep) rep.stop(); });
 const night = matchMedia('(prefers-color-scheme: dark)'); night.addEventListener('change', () => applySet());
 const isCalm = () => set.motion === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function applySet() {
@@ -466,7 +476,7 @@ function stateFor(m) {
   if (!g || !g.online) return { t: 'lobby', names: net.members.map(x => x.name), help: net.members.map(x => !!net.help[x.token]), players: net.opt.players };
   const me = g.order.indexOf(m.token);
   if (me < 0) return { t: 'wait' };
-  return { t: 'state', no: g.no, me, players: g.players, humans: g.humans, adv: g.adv, names: g.names, help: g.help, cpu: g.cpu, on: g.on, marks: g.marks, turn: g.turn, phase: g.phase, log: g.log.slice(0, 60), done: g.done, winner: g.winner, map: packMap(z.map), clue: z.clues[me], seed: g.done ? g.seed : 0, key: g.done ? g.key : undefined };
+  return { t: 'state', no: g.no, me, players: g.players, humans: g.humans, adv: g.adv, names: g.names, help: g.help, cpu: g.cpu, on: g.on, marks: g.marks, turn: g.turn, phase: g.phase, log: g.log.slice(0, 60), done: g.done, winner: g.winner, map: packMap(z.map), clue: z.clues[me], seed: g.done ? g.seed : 0, key: g.done ? g.key : undefined, rec: g.done ? g.rec : undefined };
 }
 function hostMsg(link, m) {
   if (m.t === 'hello') {
@@ -531,7 +541,8 @@ async function joining(code, token, myName, pass) {
 const sane = m => { const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, n = m.players, list = (v, len) => Array.isArray(v) && v.length === len;
   return int(n, 3, 5) && int(m.humans, 1, n) && int(m.me, 0, m.humans - 1) && int(m.no, 1, 1e6) && int(m.turn, 0, 1e4) && int(m.clue, 0, m.adv ? 47 : 22) && list(m.names, m.humans) && list(m.cpu, m.humans) && list(m.on, m.humans)
     && Array.isArray(m.log) && m.log.length <= 60 && Array.isArray(m.marks) && m.marks.length <= H.N * n && m.marks.every(x => x && int(x.p, 0, n - 1) && int(x.c, 0, H.N - 1))
-    && m.map && typeof m.map.t === 'string' && typeof m.map.b === 'string' && Array.isArray(m.map.h) && m.map.h.length <= 8 && m.map.h.every(Array.isArray) && (!m.done || int(m.winner, 0, n - 1) && int(m.seed, 1, 1e6) && (m.key === undefined || list(m.key, 4) && m.key.every(v => int(v, 0, 4294967295)))); };
+    && m.map && typeof m.map.t === 'string' && typeof m.map.b === 'string' && Array.isArray(m.map.h) && m.map.h.length <= 8 && m.map.h.every(Array.isArray) && (!m.done || int(m.winner, 0, n - 1) && int(m.seed, 1, 1e6) && (m.key === undefined || list(m.key, 4) && m.key.every(v => int(v, 0, 4294967295))))
+    && (m.rec == null || Array.isArray(m.rec) && m.rec.length <= m.marks.length + 1 && m.rec.every((x, i) => x && ['cube', 'ask', 'search'].includes(x.k) && int(x.p, 0, n - 1) && int(x.c, 0, H.N - 1) && int(x.t, 0, 1e4) && int(x.n, i ? m.rec[i - 1].n : 0, m.marks.length) && (x.k !== 'ask' || int(x.to, 0, n - 1)))); };
 function guestMsg(m) {
   if (m.t === 'pass') { net.line.stop(); store(NK, null); net0 = net.code; passTry = net.pass || ''; passErr = '合言葉が違います。部屋を作った人に確かめてください。'; net = null; document.body.classList.remove('online'); drawNet(); $('pass').focus(); return; }
   if (m.t === 'no') { net.why = String(m.why).slice(0, 60); net.line.stop(); store(NK, null); drawNet(); return; }
@@ -545,7 +556,7 @@ function guestMsg(m) {
     sel = hl = tab = spot = review = null; $('end').hidden = true; document.body.classList.remove('lobby'); land();
   } else if (was.turn % was.players === me && num(m.turn) > was.turn) { g.seen = Math.min(marks.length, marks.reduce((a, x, i) => i < was.marks.length || x.p === me ? i + 1 : a, 0)); sel = null; }
   const ended = !!m.done && !(same && was.done), turned = same && was.phase !== m.phase;
-  Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), help: m.names.map((n, i) => Array.isArray(m.help) && m.help[i] === true), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner) });
+  Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), help: m.names.map((n, i) => Array.isArray(m.help) && m.help[i] === true), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner), rec: m.done && m.rec ? m.rec.map(x => ({ k: x.k, p: num(x.p), to: num(x.to), c: num(x.c), n: num(x.n), t: num(x.t) })) : undefined });
   busy = false; net.note = ''; if (turned && g.phase === 'cube' && cur() === me) sel = null;
   if (ended) { const full = H.makePuzzle(num(m.seed), g.players, g.adv, m.key); Object.assign(z, { seed: full.seed, clues: full.clues, target: full.target }); if (g.winner === me) addBook(Monsters.pick(z).id, num(m.seed)); finish(); }
   else { keepNet(); draw(); }
