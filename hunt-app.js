@@ -1,5 +1,5 @@
 {
-const VER = '?v=482eb3549e'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=f0fd62285f'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -249,7 +249,9 @@ function drawNotes() {
     if (k === own) return;
     const li = el('li'), off = gone.includes(k); if (off && tidy) return;
     const b = button(q.text, () => { if (erase) { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); return; } spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, off ? 'gone' : '', false, 'n' + k); const cut = (q.text.includes('から') ? q.text.indexOf('から') : q.text.indexOf('でも')) + 2; if (cut > 1) { const t = el('span', q.text.slice(cut)); t.style.display = 'inline-block'; b.replaceChildren(q.text.slice(0, cut), t); } // 「から」の後ろで改行させる
-    const wide = q.text.includes('から'); li.className = (off ? 'out' : '') + (hl === k ? ' hit' : '') + (wide ? ' long2' : '') + (wide !== kind ? ' head' : ''); kind = wide; b.setAttribute('aria-pressed', hl === k);
+    const wide = q.text.includes('から'); li.className = (off ? 'out' : '') + (hl === k ? ' hit' : '') + (wide ? ' long2' : q.text.includes('でも') ? ' neg' : '');
+    if (kind !== null && wide !== kind) { const br = el('li', '', 'br'); br.setAttribute('role', 'presentation'); ul.append(br); } kind = wide; // 短い条件と長い条件の間で段を変える
+    b.setAttribute('aria-pressed', hl === k);
     b.setAttribute('aria-label', q.text + (off ? '（外した）' : ''));
     li.append(b); ul.append(li);
   });
