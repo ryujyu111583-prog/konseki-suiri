@@ -122,6 +122,12 @@ dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:mi
 fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}.pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{position:relative;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.pick span{display:block;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:14px;font-weight:700;background:var(--card)}.pick input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}fieldset .sm{margin-top:6px}
 .t1 :is(#setup,#net,#end,#own,#players,#msg,#cell,.side>*,dialog .db){zoom:1.15}.t2 :is(#setup,#net,#end,#own,#players,#msg,#cell,.side>*,dialog .db){zoom:1.3}
 .calm .glow{animation:none}
+/* スマホでは、対戦の設定を1行にたたむ。「新しい対戦」を押すと開く */
+#fold{display:none}@media(max-width:899px){body:not(.theater) #setup{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px}body:not(.theater):is(.lobby,.online) #setup{display:none}
+body:not(.theater) #setup>button{grid-column:span 2;grid-row:1;padding:4px;font-size:14px;white-space:nowrap}body:not(.theater) #fold{display:block}body.t2:not(.theater) #setup>button:not(#new){font-size:12.5px;padding:4px 2px}#fold::after{content:"▾";margin-left:4px}#fold[aria-expanded=true]::after{content:"▴"}body:not(.theater) #setup .long{display:none}
+body:not(.theater) #setup label{grid-column:span 3}body:not(.theater) #setup select{width:100%}body:not(.theater) #setup #new{grid-column:1/-1;grid-row:4;font-size:16px}
+body:not(.theater) #setup:not(.open) :is(label,#new){display:none}body:not(.theater) #setup:not(.open) #new{display:none}
+body:not(.theater) :is(#players,#msg,#bar){margin:0}}@media(max-width:359px){h1 small{display:none}}
 /* 棋譜 */
 #repbox{width:min(1120px,calc(100vw - 20px));max-height:min(94vh,1000px)}#rmap{display:block;width:100%;height:auto;border-radius:12px;background:var(--map)}.rgrid{display:grid;gap:12px;margin:12px 0}@media(min-width:820px){.rgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .pick2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick2 button{padding:4px 12px;font-size:14px}.pick2 i,.sumup i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.5px solid #16352b;margin-right:6px;vertical-align:-2px;flex:none}
@@ -137,13 +143,14 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 <main>
 <header><h1><span lang="de">FÄHRTE</span> <small>フェーアテ</small></h1><nav aria-label="図鑑と設定"><button id="openbook" type="button">図鑑</button><button id="openset" type="button">設定</button></nav></header>
 <div id="setup">
+<button id="fold" type="button" aria-expanded="false" aria-controls="setup">新しい対戦</button>
 <label for="s-players">参加人数<select id="s-players"><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select></label>
 <label for="s-humans">そのうち人間<select id="s-humans"></select></label>
 <label for="s-level">コンピューター<select id="s-level"><option value="0">やさしい</option><option value="1">ふつう</option><option value="2">つよい</option><option value="3">とてもつよい</option><option value="4">たつじん</option></select></label>
 <label for="s-adv">条件<select id="s-adv"><option value="0">通常（23種類）</option><option value="1">上級（48種類）</option></select></label>
 <button id="new" class="main" type="button">この設定で新しく始める</button>
-<button id="online" type="button" hidden>友達とオンライン対戦</button>
-<button id="drill" type="button" hidden>例題で練習</button>
+<button id="online" type="button" hidden><span class="long">友達と</span>オンライン<span class="long">対戦</span></button>
+<button id="drill" type="button" hidden>例題<span class="long">で練習</span></button>
 </div>
 <section id="net" class="box" hidden></section>
 <section id="end" hidden tabindex="-1"></section>
@@ -199,10 +206,10 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=13a196c6b0"></script>
-<script src="hunt-monsters.js?v=13a196c6b0"></script>
-<script src="hunt-net.js?v=13a196c6b0"></script>
-<script src="hunt-replay.js?v=13a196c6b0"></script>
-<script src="hunt-app.js?v=13a196c6b0"></script>
+<script src="hunt-logic.js?v=16b56f4ef6"></script>
+<script src="hunt-monsters.js?v=16b56f4ef6"></script>
+<script src="hunt-net.js?v=16b56f4ef6"></script>
+<script src="hunt-replay.js?v=16b56f4ef6"></script>
+<script src="hunt-app.js?v=16b56f4ef6"></script>
 </body>
 </html>

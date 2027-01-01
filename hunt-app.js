@@ -1,5 +1,5 @@
 {
-const VER = '?v=13a196c6b0'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=16b56f4ef6'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -445,7 +445,9 @@ function humansMenu(keep) {
 const opts = () => ({ players: +$('s-players').value, humans: +$('s-humans').value, level: +$('s-level').value, adv: $('s-adv').value === '1' });
 function fresh() { document.body.classList.remove('menu'); say(''); begin({ seed: 1 + Math.floor(Math.random() * 999999), ...opts() }); }
 $('s-players').onchange = () => humansMenu();
-$('new').onclick = fresh;
+const fold = v => { $('setup').classList.toggle('open', v); $('fold').setAttribute('aria-expanded', v); };
+$('fold').onclick = () => fold(!$('setup').classList.contains('open'));
+$('new').onclick = () => { fold(false); fresh(); };
 
 // ---- オンライン対戦 ----
 // 進行役の端末だけが問題の全体を持つ。友達には、地図・駒・本人の条件だけを送り、答えは決着してから送る。
@@ -628,7 +630,7 @@ async function share() {
   drawNet();
 }
 $('drill').hidden = /claude/.test(location.hostname); $('drill').onclick = () => { location.href = 'drill.html'; }; // Claude上では例題は別のページ
-$('online').hidden = !canOnline; $('online').onclick = () => { net0 = 'new'; passErr = ''; drawNet(); $('nick').focus(); };
+$('online').hidden = !canOnline; $('online').onclick = () => { fold(true); net0 = 'new'; passErr = ''; drawNet(); $('nick').focus(); };
 addEventListener('hashchange', () => { if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
 
 // オンラインの続きか、招待リンクから来たか
