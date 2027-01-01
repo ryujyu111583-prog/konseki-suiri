@@ -112,7 +112,7 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 #notes .row{margin-top:6px;gap:6px}#notes .row button{padding:4px 11px;font-size:14px}#list .x::before{box-sizing:border-box}#list .x::before{background:var(--ok);border-color:var(--ok);color:#fff}#list .gone{opacity:1}#list button[aria-pressed=true]{background:none;color:var(--ink)}
 #veil{background:#ffcf33;color:#16352b}#veil button{background:#16352b;color:#fff}#end{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}#end .sm{color:var(--sub)}.bar b{background:var(--ok)}
 .theater #legend,.theater #legend .sm{color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
-@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{order:5;margin-top:0}body:not(.theater) #own{order:4;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
+@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{display:contents}body:not(.theater) :is(#keys,#keysay){order:3}body:not(.theater) #legp{order:5}body:not(.theater) #own{order:3;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
 /* 右上の図鑑と設定 */
 header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:10px}header h1{margin:5px 0 0}header nav{display:flex;gap:8px;flex:none}header nav button{padding:6px 12px}.theater header{justify-content:flex-end}.theater header h1{display:none}
 dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:min(88vh,900px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 12px 48px #16352b66}dialog::backdrop{background:#16352b99}
@@ -127,7 +127,11 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 body:not(.theater) #setup>button{grid-column:span 2;grid-row:1;padding:4px;font-size:14px;white-space:nowrap}body:not(.theater) #fold{display:block}body.t2:not(.theater) #setup>button:not(#new){font-size:12.5px;padding:4px 2px}#fold::after{content:"▾";margin-left:4px}#fold[aria-expanded=true]::after{content:"▴"}body:not(.theater) #setup .long{display:none}
 body:not(.theater) #setup label{grid-column:span 3}body:not(.theater) #setup select{width:100%}body:not(.theater) #setup #new{grid-column:1/-1;grid-row:4;font-size:16px}
 body:not(.theater) #setup:not(.open) :is(label,#new){display:none}body:not(.theater) #setup:not(.open) #new{display:none}
-body:not(.theater) :is(#players,#msg,#bar){margin:0}}@media(max-width:359px){h1 small{display:none}}
+body:not(.theater) :is(#players,#msg,#bar){margin:0}
+/* 上から、自分の条件・地図（右上に拡大）・凡例・マスの説明の順。凡例は2段に収める */
+body:not(.theater) #own{padding:5px 6px 5px 14px;flex-wrap:nowrap;line-height:1.35;font-size:14px}body:not(.theater) #own strong{font-size:17px}body:not(.theater) #msg{padding:8px 14px;font-size:15px;line-height:1.5}body:not(.theater) #cams{display:contents}body:not(.theater) #cams button{padding:4px 9px;font-size:14px}body:not(.theater) #own>span{flex:1}body:not(.theater) :is(#own,#keys) .long{display:none}body:not(.theater) #own button{padding:4px 12px}
+body:not(.theater) #zoom{margin-left:auto}body:not(.theater) #zoom:not([hidden])~#theater{margin-left:0}body:not(.theater) #cell{min-height:0}
+body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0}}@media(max-width:359px){h1 small{display:none}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
 /* 棋譜 */
 #repbox{width:min(1120px,calc(100vw - 20px));max-height:min(94vh,1000px)}#rmap{display:block;width:100%;height:auto;border-radius:12px;background:var(--map)}.rgrid{display:grid;gap:12px;margin:12px 0}@media(min-width:820px){.rgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .pick2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick2 button{padding:4px 12px;font-size:14px}.pick2 i,.sumup i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.5px solid #16352b;margin-right:6px;vertical-align:-2px;flex:none}
@@ -165,11 +169,12 @@ body:not(.theater) :is(#players,#msg,#bar){margin:0}}@media(max-width:359px){h1 
 <div id="bar" role="group" aria-label="地図の見え方">
 <button id="v3" type="button">3D</button><button id="v2" type="button">2D</button>
 <span id="cams"><button type="button" data-v="top">真上</button><button type="button" data-v="slant">ななめ</button><button type="button" data-v="low">低い視点</button><button type="button" data-v="left" aria-label="左に回す">⟲</button><button type="button" data-v="right" aria-label="右に回す">⟳</button><button type="button" data-v="in" aria-label="近づく">＋</button><button type="button" data-v="out" aria-label="離れる">－</button></span>
+<button id="zoom" type="button" hidden>地図を拡大</button>
 <button id="menu" type="button" hidden>対戦の設定</button><button id="theater" type="button">大画面モード</button>
 </div>
 <div id="stage" hidden><p id="load">3Dの地図を準備しています…</p></div>
 <div id="wrap"><svg id="map" viewBox="0 0 372 330" tabindex="0" role="application" aria-label="地図。矢印キーでマスを選べます"><g id="land"></g><g id="over"></g></svg></div>
-<div id="legend"><span id="keys"></span><div id="keysay" class="sm" aria-live="polite"></div><p class="sm">丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。<span id="leg3">ドラッグで回る、2本指かホイールで拡大、2本指か右ドラッグで移動。</span></p></div>
+<div id="legend"><span id="keys"></span><div id="keysay" class="sm" aria-live="polite"></div><p id="legp" class="sm">丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。<span id="leg3">ドラッグで回る、2本指かホイールで拡大、2本指か右ドラッグで移動。</span></p></div>
 </section>
 <section class="act"><div id="cell" aria-live="polite"></div></section>
 <section class="side">
@@ -206,10 +211,10 @@ body:not(.theater) :is(#players,#msg,#bar){margin:0}}@media(max-width:359px){h1 
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=16b56f4ef6"></script>
-<script src="hunt-monsters.js?v=16b56f4ef6"></script>
-<script src="hunt-net.js?v=16b56f4ef6"></script>
-<script src="hunt-replay.js?v=16b56f4ef6"></script>
-<script src="hunt-app.js?v=16b56f4ef6"></script>
+<script src="hunt-logic.js?v=b101edc14c"></script>
+<script src="hunt-monsters.js?v=b101edc14c"></script>
+<script src="hunt-net.js?v=b101edc14c"></script>
+<script src="hunt-replay.js?v=b101edc14c"></script>
+<script src="hunt-app.js?v=b101edc14c"></script>
 </body>
 </html>

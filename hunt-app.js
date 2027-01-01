@@ -1,5 +1,5 @@
 {
-const VER = '?v=16b56f4ef6'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=b101edc14c'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -182,8 +182,9 @@ function button(text, fn, cls, off, id) { const b = el('button', text, cls); b.t
 
 function near(c, hit) { let d = 99; H.ALL.forEach(i => { if (hit(i)) d = Math.min(d, H.dist(c, i)); }); return d; }
 function drawCell() {
+  $('zoom').hidden = want3; $('zoom').textContent = big ? '元の大きさ' : '地図を拡大'; $('zoom').setAttribute('aria-pressed', big);
   const box = $('cell'); box.replaceChildren();
-  if (sel === null) { box.append(el('p', '地図のマスを選ぶと、ここに説明と行動が出ます。', 'sm')); if (!want3) box.append(row([zoom()])); return; }
+  if (sel === null) { box.append(el('p', '地図のマスを選ぶと、ここに説明と行動が出ます。', 'sm')); return; }
   const m = z.map, c = sel, b = m.build[c], here = g.marks.filter(x => x.c === c);
   box.append(el('h2', `${H.cellName(c)}：${m.terrain[c]}${m.beast[c] ? '・' + m.beast[c] + 'の縄張り' : ''}${b ? `・${b.color}色の${b.type}` : ''}`));
   const acts = row([]); acts.className = 'acts'; box.append(acts);
@@ -206,11 +207,11 @@ function drawCell() {
       if (!ok) box.append(el('p', H.fits(z, me, c) ? 'あなたの条件に合うマスなので、✕は置けません。' : 'ここにはもう✕があります。', 'sm'));
     }
   }
-  acts.hidden = !acts.children.length; if (!want3) box.append(row([zoom()]));
+  acts.hidden = !acts.children.length;
 }
 const row = list => { const d = el('div', '', 'row'); d.append(...list); return d; };
-const zoom = () => button(big ? '地図を元の大きさに' : '地図を拡大', () => { big = !big; $('map').classList.toggle('big', big); draw();
-  if (big && sel !== null) $('wrap').scrollLeft = cx(sel) / 372 * $('map').clientWidth - $('wrap').clientWidth / 2; }, '', false, 'zoom');
+$('zoom').onclick = () => { big = !big; $('map').classList.toggle('big', big); draw();
+  if (big && sel !== null) $('wrap').scrollLeft = cx(sel) / 372 * $('map').clientWidth - $('wrap').clientWidth / 2; };
 
 function drawNotes() {
   const box = $('notes'), v = g.viewer;
@@ -284,18 +285,18 @@ function draw() {
   $('own').textContent = v === null ? '条件は、手番の人が画面を開くと表示されます。' : 'あなたの条件：';
   if (v !== null) {
     const t = el('span', 'あなたの条件：'); t.append(el('strong', z.pool[z.clues[v]].text));
-    const b = button('地図で光らせる', () => { spot = null; hl = hl === z.clues[v] ? null : z.clues[v]; draw(); }, '', false, 'ownmap'); b.setAttribute('aria-pressed', hl === z.clues[v] && !spot);
+    const b = button('', () => { spot = null; hl = hl === z.clues[v] ? null : z.clues[v]; draw(); }, '', false, 'ownmap'); b.append(el('span', '地図で', 'long'), '光らせる'); b.setAttribute('aria-pressed', hl === z.clues[v] && !spot);
     $('own').replaceChildren(t, b);
   }
   $('keys').replaceChildren(...Object.keys(SPOT).map(k => {
     const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
-    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k + (k.endsWith('獣') ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
+    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', k + (LINE[k] ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
   }));
   const ks = $('keysay'); ks.className = spot ? 'on' : 'sm';
   if (spot) {
     const n = litSet().filter(Boolean).length;
     ks.replaceChildren(el('span', `${spots().map(a => a.map(k => k + (k.endsWith('獣') ? 'の縄張り' : '')).join('か')).join(' ＆ ')}：${n ? n + 'マス' : '重なる所はありません'}`), button('全部消す', () => { spot = null; draw(); $('key0').focus({ preventScroll: true }); }, '', false, 'keyoff'));
-  } else ks.textContent = '押すと地図で光ります。いくつも選ぶと、重なる所だけが光ります。';
+  } else ks.textContent = '押すと光ります。いくつも選ぶと重なる所だけ。';
   const veil = !g.online && !g.done && human(p) && v !== p;
   $('veil').hidden = !veil;
   if (veil) $('veil').replaceChildren(el('h2', `${PN[p]}の人の番です`), el('p', '端末を渡してください。条件とメモは、ほかの人に見せないようにします。'),
