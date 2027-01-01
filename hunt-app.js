@@ -1,5 +1,5 @@
 {
-const VER = '?v=041061a1f9'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=6e334430c4'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -586,7 +586,7 @@ function drawNet() {
       row([button(net0 === 'new' ? '部屋を作る' : '参加する', go, 'main', false, 'netgo'), button('やめる', () => { net0 = null; if (roomOf()) location.replace(location.href.split('#')[0]), location.reload(); drawNet(); }, '', false, 'netno')]));
     return;
   }
-  const bad = { wait: 'つないでいます…', nohost: '部屋が見つかりません。部屋を作った人がページを開いているか確かめてください。自動でつなぎ直します。', fail: '通信の準備ができませんでした。ページを読み込み直してください。' }[net.state];
+  const bad = { wait: 'つないでいます…', nohost: '部屋が見つかりません。部屋を作った人がページを開いているか確かめてください。自動でつなぎ直します。', nopath: '部屋は見つかりましたが、端末どうしがまだつながりません。部屋を作った人に、ゲームの画面を開いたままにしてもらってください。それでも変わらないときは、2人とも同じWi-Fiにつなぐか、Wi-Fiを切ってモバイル回線にすると、つながることがあります。自動でつなぎ直します。', fail: '通信の準備ができませんでした。ページを読み込み直してください。' }[net.state];
   if (net.why) { box.append(el('h2', net.why), button('ひとりで遊ぶ', () => { location.replace(location.href.split('#')[0]); location.reload(); }, 'main', false, 'solo')); return; }
   if (g && g.online) { // 対戦中は細い表示だけ
     const acts = [button(net.role === 'host' ? '部屋を閉じる' : '部屋を出る', quitNet, '', false, 'quit')];
@@ -602,7 +602,7 @@ function drawNet() {
     box.append(el('h2', net.role === 'host' ? '友達を待っています' : '始まるのを待っています')); if (bad) box.append(el('p', bad, 'bad')); box.append(ul); if (net.role === 'host') box.append(el('p', HELP, 'sm'));
     if (net.role === 'host') {
       const inp = el('input', '', 'link'); inp.readOnly = true; inp.value = linkOf(); inp.id = 'link'; inp.onfocus = () => inp.select(); inp.setAttribute('aria-label', '招待リンク');
-      box.append(...(net.opt.pass ? [passLine()] : []), el('p', 'リンクを友達に送り、合言葉は電話など別の方法で伝えてください。知らない名前があれば「外す」を押してください。', 'sm'), ...((net.miss || 0) >= MISS ? [el('p', '合言葉の間違いが続いたため、新しい参加を止めました。部屋を閉じて、作り直してください。', 'bad')] : []), inp, row([button('リンクを送る', () => share(), '', net.state !== 'ok', 'share'), button('この人数で始める', startNet, 'main', names.length < 2, 'start'), button('部屋を閉じる', quitNet, '', false, 'quit')]), el('p', '対戦が終わるまで、このページを閉じないでください。', 'sm'));
+      box.append(...(net.opt.pass ? [passLine()] : []), el('p', 'リンクを友達に送り、合言葉は電話など別の方法で伝えてください。知らない名前があれば「外す」を押してください。', 'sm'), ...((net.miss || 0) >= MISS ? [el('p', '合言葉の間違いが続いたため、新しい参加を止めました。部屋を閉じて、作り直してください。', 'bad')] : []), inp, row([button('リンクを送る', () => share(), '', net.state !== 'ok', 'share'), button('この人数で始める', startNet, 'main', names.length < 2, 'start'), button('部屋を閉じる', quitNet, '', false, 'quit')]), el('p', 'リンクを送ったら、この画面に戻って待ってください。ほかのアプリを開いている間は、友達が入れません。対戦が終わるまで、このページを閉じないでください。', 'sm'));
     } else box.append(el('p', '部屋を作った人が始めると、地図が出ます。', 'sm'), row([button('部屋を出る', quitNet, '', false, 'quit')]));
   }
   if (net.note) box.append(el('p', net.note, 'sm'));
