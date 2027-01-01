@@ -1,25 +1,10 @@
 {
-const VER = '?v=71b466d2df'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=33b26a928f'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
-const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
+const Icons = window.HuntIcons, TC = Icons.TC;
 const AC = ['#ffdc5c', '#ff8a7b', '#7fbcff', '#ffffff', '#ffb0e4']; // 質問ボタンの色（駒の色を文字が読める明るさにしたもの）
 const BC = { 金: '#f2b705', 緑: '#0c7a3d', 紫: '#7b2fb0', 黒: '#15181a' };
-// 地形の絵（マスの中心が原点）
-const SYM = {
-  森: '<path d="M-4-7-10 4h12zM5-3 0 6h10z" fill="#2f7a45"/>',
-  山: '<path d="M-11 6-3-7 2 1 5-3 11 6z" fill="#6f7975"/><path d="M-3-7-5.6-2.6-3.4-3.4-1.8-2-.4-3z" fill="#fff"/>',
-  海: '<path d="M-10-2q3.3-4 6.7 0t6.6 0 6.7 0M-10 4q3.3-4 6.7 0t6.6 0 6.7 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
-  砂漠: '<path d="M-11 5Q-5-4 1 3T11 1" fill="none" stroke="#c0862a" stroke-width="2.6" stroke-linecap="round"/>',
-  沼地: '<path d="M-5 6V-3M1 6V-6M6 6V-1" stroke="#5a3a78" stroke-width="2.6" stroke-linecap="round"/><path d="M-9 7H9" stroke="#5a3a78" stroke-width="2"/>'
-};
-// 建物と獣の絵（2Dの地図と説明で共用）
-const ART = {
-  祠: k => `<path d="M-13-9.5Q0-7.6 13-9.5L12-5.6H-12zM-10.5-2.6H10.5V.2H-10.5zM-8.4-5.6H-5V10H-8.4zM5-5.6H8.4V10H5zM-1.4-5.6H1.4V-2.6H-1.4z" fill="${k}" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"/><path d="M-13.4-10.6Q0-8.6 13.4-10.6" fill="none" stroke="#14201f" stroke-width="1.5"/>`,
-  塔: k => `<path d="M-7.5-10.5H-4.2V-8H-1.6V-10.5H1.6V-8H4.2V-10.5H7.5V-4.4H5.2L6.6 10H-6.6L-5.2-4.4H-7.5z" fill="${k}" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke"/><path d="M-1.8 10V5.6a1.8 1.8 0 0 1 3.6 0V10zM-1.1-2.4h2.2V1h-2.2z" fill="#14201f"/>`,
-  角獣: () => '<path d="M-5.5-3Q-12-5-10.5-12-7-7-2.5-6.5H2.5Q7-7 10.5-12 12-5 5.5-3L4 6Q0 11-4 6z" fill="#a32017" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/><path d="M-3-.6l2 1M3-.6l-2 1M-1.4 6.4h.1M1.4 6.4h.1" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>',
-  翼獣: () => '<path d="M0-5Q2-9 5-6.6L3.4-3.4Q9-9.5 14-6.5 10.5-4.6 10 0 7-1 5 2 3 2.4 1.6 4L3 9.5 0 7.6-3 9.5-1.6 4Q-3 2.4-5 2-7-1-10 0-10.5-4.6-14-6.5-9-9.5-3.4-3.4-2-4.6 0-5z" fill="#fff" stroke="#1d3d6b" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>'
-};
 const SPOT = [...H.TERRAINS, '祠', '塔', '角獣', '翼獣']; // 凡例のボタン
 // 凡例は複数選べる。光る範囲は実際の条件と同じ（祠・塔・縄張りは2マス以内、縄張りを両方選ぶと「どちらかから1マス以内」）。地形どうしは「どちらか」、ほかは「重なる所」
 const spots = () => {
@@ -28,8 +13,8 @@ const spots = () => {
 };
 const litSet = () => { if (!spot) return hl === null ? null : z.pool[hl].set; const a = spots(); return H.ALL.map(i => a.every(x => x[1](i))); };
 const cx = i => 21 + 30 * H.col(i), cy = i => 18 + 34.64 * (H.row(i) + (H.col(i) & 1) / 2);
-// 地形・建物・獣の絵。地図の下のボタンと推理メモで同じものを使う。祠と塔は、色の条件と間違えないよう文字と同じ色にする
-const icon = (k, c = 'currentColor') => `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k](c)}</svg>`;
+// 絵は hunt-icons.js。祠と塔は、色を指定しないと「色の条件」と間違えない灰色になる
+const art = (k, c) => Icons.art(set.icon, k, c), icon = (k, c) => Icons.icon(set.icon, k, c);
 const LINE = { 角獣: { band: '#fff', line: '#e0140f' }, 翼獣: { band: '#0b1424', line: '#fff', dash: 1 } };
 const corner = (i, k, r) => [cx(i) + r * Math.cos(k * Math.PI / 3), cy(i) + r * Math.sin(k * Math.PI / 3)];
 const hex = (i, r) => [0, 1, 2, 3, 4, 5].map(k => corner(i, k, r).map(v => v.toFixed(1)).join()).join(' ');
@@ -38,7 +23,7 @@ const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStor
 // 設定。知らない値は既定に戻す
 const SK = 'trace_hunt_set', SPEED = { slow: 2600, mid: 1300, fast: 450 };
 // 1つ目が既定。[保存する値, 表示]
-const OPT = { theme: [['light', '明るい'], ['dark', '暗い'], ['auto', '端末に合わせる']], size: [['0', '標準'], ['1', '大きい'], ['2', '特大']], font: [['std', '標準'], ['fm', '丸い文字'], ['fs', '明朝']], motion: [['auto', '端末に合わせる'], ['calm', '少なめ']],
+const OPT = { icon: Icons.names, theme: [['light', '明るい'], ['dark', '暗い'], ['auto', '端末に合わせる']], size: [['0', '標準'], ['1', '大きい'], ['2', '特大']], font: [['std', '標準'], ['fm', '丸い文字'], ['fs', '明朝']], motion: [['auto', '端末に合わせる'], ['calm', '少なめ']],
   speed: [['mid', 'ふつう'], ['slow', 'ゆっくり'], ['fast', '速い']], sure: [['no', '確かめない'], ['yes', '確かめる']], sound: [['off', 'なし'], ['on', 'あり']] };
 const set = {}; { const s = store(SK) || {}; for (const k in OPT) set[k] = OPT[k].some(o => o[0] === s[k]) ? s[k] : OPT[k][0][0]; }
 let sure = null; // 探索を確かめている手番とマス
@@ -147,7 +132,7 @@ function finish() { hl = spot = null; sel = z.target; save(); cast(); draw(); $(
 function land() {
   const m = z.map;
   let s = '';
-  for (const i of H.ALL) s += `<polygon points="${hex(i, 20)}" fill="${TC[m.terrain[i]]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><g transform="translate(${cx(i)} ${cy(i) + 4}) scale(.72)">${m.build[i] ? '' : SYM[m.terrain[i]]}</g>`;
+  for (const i of H.ALL) s += `<polygon points="${hex(i, 20)}" fill="${TC[m.terrain[i]]}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><g transform="translate(${cx(i)} ${cy(i) + 4}) scale(.6)">${m.build[i] ? '' : art(m.terrain[i])}</g>`;
   // 縄張りの線。どの地形の色の上でも見えるよう、縁取りの帯を先に敷く（角獣＝白帯に赤い線、翼獣＝黒帯に白い点線）
   let band = '', line = '';
   for (const i of H.ALL) if (m.beast[i]) for (let k = 0; k < 6; k++) {
@@ -160,7 +145,7 @@ function land() {
   s += band + line;
   for (const i of H.ALL) {
     const b = m.build[i];
-    if (b) s += `<g transform="translate(${cx(i)} ${cy(i) + 4.6}) scale(.74)">${ART[b.type](BC[b.color])}</g>`;
+    if (b) s += `<g transform="translate(${cx(i)} ${cy(i) + 4.6}) scale(.64)">${art(b.type, BC[b.color])}</g>`;
     s += `<text x="${cx(i)}" y="${cy(i) - 9.4}" font-size="6.4" font-weight="700" text-anchor="middle" fill="#0a1d20" stroke="#fff" stroke-width="1.4" paint-order="stroke">${H.cellName(i)} ${m.terrain[i][0]}</text>`;
   }
   // 縄張りごとに、獣の絵を1つ
@@ -170,7 +155,7 @@ function land() {
     for (let k = 0; k < grp.length; k++) H.NEAR[grp[k]].forEach(n => { if (m.beast[n] === m.beast[grp[0]] && left.delete(n)) grp.push(n); });
     const mx = grp.reduce((a, c) => a + cx(c), 0) / grp.length, my = grp.reduce((a, c) => a + cy(c), 0) / grp.length, free = grp.filter(c => !m.build[c]);
     const c = (free.length ? free : grp).sort((a, b) => Math.hypot(cx(a) - mx, cy(a) - my) - Math.hypot(cx(b) - mx, cy(b) - my))[0];
-    s += `<polygon points="${[0, 1, 2, 3].map(k => corner(c, k, 15).join()).join(' ')}" fill="${TC[m.terrain[c]]}"/><g transform="translate(${cx(c)} ${cy(c) + 5}) scale(.6)">${ART[m.beast[c]]()}</g>`;
+    s += `<polygon points="${[0, 1, 2, 3].map(k => corner(c, k, 15).join()).join(' ')}" fill="${TC[m.terrain[c]]}"/><g transform="translate(${cx(c)} ${cy(c) + 5}) scale(.6)">${art(m.beast[c])}</g>`;
   }
   $('land').innerHTML = s;
 }
@@ -314,7 +299,7 @@ function draw() {
   }
   $('keys').replaceChildren(...SPOT.map(k => {
     const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + SPOT.indexOf(k));
-    b.innerHTML = icon(k); b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', LINE[k] ? k + 'の縄張りから2マス以内' : SYM[k] ? k : k + 'から2マス以内'); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
+    b.innerHTML = icon(k, k === '祠' || k === '塔' ? BC.金 : undefined); b.append(k); if (LINE[k]) { const t = el('span', 'の縄張り', 'long'); b.append(t); } b.setAttribute('aria-label', LINE[k] ? k + 'の縄張りから2マス以内' : TC[k] ? k : k + 'から2マス以内'); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
   }));
   const ks = $('keysay'); ks.className = spot ? 'on' : 'sm';
   if (spot) {
@@ -392,7 +377,7 @@ function wipe(ask) { // 確認してから消す（確認の小窓を出せな�
 }
 document.querySelectorAll('[data-set]').forEach(box => { const k = box.dataset.set; OPT[k].forEach(([v, t]) => {
   const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'set-' + k; i.value = v; i.id = `set-${k}-${v}`; i.checked = set[k] === v;
-  i.onchange = () => { set[k] = v; store(SK, set); applySet(); if (k === 'sound') beep('yes'); if (k === 'sure' && g) { sure = null; draw(); } }; l.append(i, el('span', t)); box.append(l); }); });
+  i.onchange = () => { set[k] = v; store(SK, set); applySet(); if (k === 'sound') beep('yes'); if (k === 'sure' && g) { sure = null; draw(); } if (k === 'icon' && g) draw(); }; const sp = el('span', t); if (k === 'icon') { const q = el('i', '', 'eg'); q.innerHTML = ['森', '海', '砂漠', '角獣', '翼獣'].map(n => Icons.icon(v, n)).join(''); sp.append(q); } l.append(i, sp); box.append(l); }); });
 $('reset').onclick = () => { for (const k in OPT) { set[k] = OPT[k][0][0]; $(`set-${k}-${set[k]}`).checked = true; } store(SK, null); applySet(); sure = null; if (g) draw(); };
 // 効果音。音のファイルは使わず、その場で作る
 let audio = null, heard = null;
