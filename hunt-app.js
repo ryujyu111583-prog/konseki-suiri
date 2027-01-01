@@ -1,4 +1,5 @@
 {
+const VER = '?v=041061a1f9'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -337,7 +338,8 @@ function openBook() {
 let rep = null;
 function openReplay() {
   if (!g || !g.done) return;
-  rep = window.HuntReplay({ z, g: { ...g, marks: g.marks.slice() }, el, button, name, PN, PC, TC, mark, hex, cx, cy, land: $('land').innerHTML, box: $('repin'), me: g.viewer || 0 });
+  const names = Array.from({ length: g.players }, (_, p) => name(p));
+  rep = window.HuntReplay({ z, g: { ...g, marks: g.marks.slice() }, el, button, name: p => names[p], PN, PC, TC, mark, hex, cx, cy, land: $('land').innerHTML, box: $('repin'), me: g.viewer || 0 });
   $('repbox').showModal(); $('repbox').scrollTop = 0; rep.start();
 }
 $('repbox').addEventListener('close', () => { if (rep) rep.stop(); });
@@ -362,14 +364,15 @@ $('reset').onclick = () => { for (const k in OPT) { set[k] = OPT[k][0][0]; $(`se
 // 効果音。音のファイルは使わず、その場で作る
 let audio = null, heard = null;
 const TUNE = { yes: [[660, 0], [880, .09]], no: [[300, 0], [220, .1]], turn: [[520, 0]], win: [[523, 0], [659, .13], [784, .26], [1047, .39]], lose: [[392, 0], [330, .18], [262, .36]] };
+const wake = () => { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume().catch(() => {}); };
 function beep(kind) {
   if (set.sound !== 'on') return;
   try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+    wake();
     TUNE[kind].forEach(([hz, at]) => { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + at; o.type = 'triangle'; o.frequency.value = hz; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.16, t + .015); v.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .24); });
   } catch (e) { /* 音が出せなくても遊べる */ }
 }
-addEventListener('pointerdown', () => { if (set.sound === 'on' && audio && audio.state === 'suspended') audio.resume(); else if (set.sound === 'on' && !audio) beep('turn'); });
+addEventListener('pointerdown', () => { if (set.sound === 'on') try { wake(); } catch (e) { /* 音が出せない端末 */ } });
 function listen() { // 前に描いたときから変わったことを音で知らせる
   const now = { z, n: g.marks.length, done: g.done, mine: myTurn(), turn: g.turn }, was = heard; heard = now;
   if (!was || was.z !== z) return;
@@ -400,8 +403,8 @@ async function show(is3, keep) {
   if (is3 && !view3 && !loading) {
     loading = true;
     try {
-      if (!window.THREE) await script('lib/three.min.js');
-      if (!window.Hunt3D) await script('hunt3d.js');
+      if (!window.THREE) await script('lib/three.min.js' + VER);
+      if (!window.Hunt3D) await script('hunt3d.js' + VER);
       await new Promise(r => setTimeout(r, 30));
       view3 = window.Hunt3D.create($('stage'), c => { sel = c; draw(); });
       view3.canvas.addEventListener('keydown', keys); $('stage').view3 = view3;

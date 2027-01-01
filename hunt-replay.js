@@ -10,7 +10,7 @@
   window.HuntReplay = function (ctx) {
     const { z, g, el, button, name, PN, PC, TC, mark, hex, land, box } = ctx, steps = stepsOf(g), V = Array.from({ length: g.players }, (_, p) => p);
     let at = 0, me = ctx.me || 0, strict = false, timer = null, job = null;
-    const cache = new Map();
+    const cache = new Map(), $id = id => document.getElementById(id);
     const see = (p, s, deep) => { // s手目までの駒で、pから見た残り
       const id = `${p}/${s}/${deep}`; if (!cache.has(id)) cache.set(id, H.insight(z, g.marks.slice(0, s ? steps[s - 1].n : 0), p, deep)); return cache.get(id);
     };
@@ -97,6 +97,7 @@
       drawChart();
     }
     function draw() {
+      const a = document.activeElement, back = a && box.contains(a) ? a.id : '';
       const now = see(me, at, strict), was = at ? see(me, at - 1, strict) : null, other = see(me, at, !strict);
       views.replaceChildren(...V.map(p => { const b = button('', () => { me = p; draw(); }, '', false, 'rv' + p), i = el('i'); i.style.background = PC[p]; b.append(i, `${name(p)}から`); b.setAttribute('aria-pressed', p === me); return b; }));
       mode.replaceChildren(...[[false, '駒だけで考える'], [true, '「答えは1つ」も使う']].map(([v, t]) => { const b = button(t, () => { strict = v; draw(); }, '', false, 'rm' + (v ? 1 : 0)); b.setAttribute('aria-pressed', v === strict); return b; }));
@@ -104,6 +105,7 @@
       for (const [id, off] of [['rfirst', !at], ['rprev', !at], ['rnext', at === steps.length], ['rlast', at === steps.length]]) nav.querySelector('#' + id).disabled = off;
       sum.replaceChildren(`${PN[me]}から見た答えの候補：`, el('strong', was && was.n !== now.n ? `${was.n} → ${now.n}マス` : `${now.n}マス`), el('span', strict && now.rough ? '（組み合わせが多すぎるので、まだ駒だけで計算）' : strict ? `（駒だけなら${other.n}マス）` : `（「答えは1つ」も使うと${other.n}マス）`, 'sm'));
       drawMap(now, was); drawWhy(now, was); drawChart();
+      if (back && document.activeElement !== a && $id(back)) $id(back).focus({ preventScroll: true });
     }
     const left = el('div'), right = el('div'), grid = el('div', '', 'rgrid'), lg = el('p', '明るいマス＝まだ候補、オレンジ＝この手で消えたマス、暗いマス＝前に消えたマス。', 'sm');
     left.append(map, lg); right.append(nav, bar, why); grid.append(left, right);

@@ -32,7 +32,7 @@ function drawMap() {
 }
 function draw() {
   const a = document.activeElement, back = a && (a.id ? '#' + a.id : a.dataset && a.dataset.i ? `[data-i="${a.dataset.i}"]` : a.dataset && a.dataset.k ? `[data-k="${a.dataset.k}"]` : null), L = D.LEVELS[save.level];
-  $('levels').replaceChildren(...D.LEVELS.map((l, i) => { const b = el('button', `レベル${l.name}`); b.id = 'lv' + i; b.append(el('span', `${save.solved[i]}問正解`)); b.setAttribute('aria-pressed', i === save.level); b.onclick = () => { save.level = i; keep(); start(); }; return b; }));
+  $('levels').replaceChildren(...D.LEVELS.map((l, i) => { const b = el('button', `レベル${l.name}`); b.id = 'lv' + i; b.append(el('span', `${save.solved[i]}問正解`)); b.setAttribute('aria-pressed', i === save.level); b.onclick = () => { if (!done && i !== save.level) save.row = 0; save.level = i; keep(); start(); }; return b; }));
   $('about').textContent = `${L.title}：${L.sub}。全員の条件に合う1マスを当てます。`;
   $('own').replaceChildren('あなた（黄）の条件：', el('strong', z.own.text)); drawMap();
   $('mark').disabled = $('answer').disabled = sel === null || done; $('mark').textContent = sel !== null && out.has(sel) ? '候補に戻す' : '候補から外す'; $('answer').textContent = sel === null ? 'ここが答え' : `${D.cell(sel)}が答え`;
