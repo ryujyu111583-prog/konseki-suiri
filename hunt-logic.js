@@ -154,7 +154,56 @@
     const sum = w.reduce((a, b) => a + b, 0) || 1;
     return { cands, share, prob: w.map(x => x / sum) };
   }
-  const LEVELS = [{ name: 'やさしい', sure: 0.8 }, { name: 'ふつう', sure: 0.5 }, { name: 'つよい', sure: 0.3 }];
+  const LEVELS = [{ name: 'やさしい', sure: 0.8 }, { name: 'ふつう', sure: 0.5 }, { name: 'つよい', sure: 0.3 }, { name: 'とてもつよい', sure: 0.4, slack: 0.2 }, { name: 'たつじん', sure: 0.3, slack: 0 }];
+
+  // ---- とてもつよい・たつじん ---- 「全員の条件に合うマスは1つだけ」も使い、あり得る条件の組を全部数える。使うのは自分の条件と公開の駒だけ。
+  // slack は、2マス以上が合う組（本当はあり得ない）をどれだけ残すか。とてもつよい は、この決まりを使い切れない
+  const bits = set => { const m = new Int32Array(4); set.forEach((v, c) => { if (v) m[c >> 5] |= 1 << (c & 31); }); return m; };
+  const only = (a, b, c, d) => { // 合うマスがちょうど1つなら、その番号。違えば -1
+    let at = -1; const w = [a, b, c, d];
+    for (let i = 0; i < 4; i++) { const v = w[i]; if (!v) continue; if (at >= 0 || (v & (v - 1))) return -1; at = i * 32 + 31 - Math.clz32(v); }
+    return at;
+  };
+  const MANY = 200000, DRAWS = 40000;
+  function worlds(z, marks, me, slack, rng) {
+    const who = ALL.slice(0, z.players).filter(p => p !== me), lists = who.map(p => candidates(z, marks, p, z.clues[me]));
+    const mask = z.pool.map(x => bits(x.set)), count = who.map(() => z.pool.map(() => null)), cell = new Float64Array(N), got = [], my = mask[z.clues[me]];
+    let total = 0;
+    const hit = (c, v) => { total += v; cell[c] += v; got.forEach((k, i) => { (count[i][k] = count[i][k] || new Float64Array(N))[c] += v; }); };
+    const end = (a, b, c, d) => {
+      const h = only(a, b, c, d); if (h >= 0) { hit(h, 1); return; } if (!slack) return;
+      const cells = []; [a, b, c, d].forEach((v, i) => { for (; v; v &= v - 1) cells.push(i * 32 + 31 - Math.clz32(v & -v)); });
+      cells.forEach(x => hit(x, slack / cells.length));
+    };
+    if (lists.reduce((n, l) => n * l.length, 1) <= MANY) {
+      (function go(i, a, b, c, d) {
+        if (!(a | b | c | d)) return;
+        if (i === who.length) { end(a, b, c, d); return; }
+        for (const k of lists[i]) if (!got.includes(k)) { const m = mask[k]; got.push(k); go(i + 1, a & m[0], b & m[1], c & m[2], d & m[3]); got.pop(); }
+      })(0, my[0], my[1], my[2], my[3]);
+    } else for (let t = 0; t < DRAWS; t++) { // 組が多すぎるときは、無作為に選んだ組で見積もる
+      let [a, b, c, d] = my; got.length = 0;
+      for (const l of lists) { const k = pickOne(l, rng), m = mask[k]; if (got.includes(k)) break; got.push(k); a &= m[0]; b &= m[1]; c &= m[2]; d &= m[3]; }
+      if (got.length === who.length) end(a, b, c, d);
+    }
+    return { who, count, cell, total };
+  }
+  function masterTurn(z, marks, me, level, rng) {
+    const { who, count, cell, total } = worlds(z, marks, me, LEVELS[level].slack, rng);
+    if (!total) return null;
+    let top = 0; for (const c of ALL) if (cell[c] > cell[top]) top = c;
+    if (cell[top] / total >= LEVELS[level].sure) return { type: 'search', c: top };
+    let best = null; // 答えを聞いたあとに残る迷い（エントロピー）が一番小さくなる質問
+    who.forEach((p, i) => { for (const c of ALL) {
+      if (!canAsk(marks, p, c)) continue;
+      const yes = new Float64Array(N); let n = 0, left = 0;
+      count[i].forEach((row, k) => { if (row && z.pool[k].set[c]) for (let h = 0; h < N; h++) { yes[h] += row[h]; n += row[h]; } });
+      if (!n || n === total) continue;
+      for (let h = 0; h < N; h++) { const y = yes[h], x = cell[h] - y; if (y) left -= y * Math.log2(y / n); if (x) left -= x * Math.log2(x / (total - n)); }
+      left /= total; if (!best || left < best.left) best = { type: 'ask', p, c, left };
+    } });
+    return best || { type: 'search', c: top };
+  }
 
   function cpuCube(z, marks, p, level, rng) {
     const spots = cubeSpots(z, marks, p);
@@ -171,6 +220,7 @@
     return pickOne(out, rng);
   }
   function cpuTurn(z, marks, me, level, rng) {
+    const master = level >= 3 && masterTurn(z, marks, me, level, rng); if (master) return master;
     const { share, prob } = chances(z, marks, me);
     let top = null;
     for (const c of ALL) if (prob[c] > 0 && (top === null || prob[c] > prob[top])) top = c;
