@@ -356,21 +356,24 @@ gl_FragColor.rgb=show(gl_FragColor.rgb,vWp.xz,uTime,1.);}` }),
         scene.add(tray); }
 
       // ---- 駒・選択・答え ----
-      const faces = PCOL.map((c, p) => [false, true].map(yes => canvasTex(64, 64, g => { g.fillStyle = c; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#0a1d20'; g.lineWidth = 10; g.beginPath(); if (yes) g.arc(32, 32, 15, 0, 6.3); else { g.moveTo(17, 17); g.lineTo(47, 47); g.moveTo(47, 17); g.lineTo(17, 47); } g.stroke(); })));
-      const tm = faces.map((f, p) => ({ x: mat(null, { map: f[0], roughness: .6 }), o: mat(null, { map: f[1], roughness: .6 }), s: mat(PCOL[p], { roughness: .6 }) }));
-      const cubeG = new T.BoxGeometry(.27, .27, .27), discG = new T.CylinderGeometry(.17, .17, .1, 20), ringG = new T.TorusGeometry(.23, .03, 6, 20); ringG.rotateX(Math.PI / 2);
-      const pink = new T.MeshBasicMaterial({ color: col('#19f0ff') }), poleM = mat('#f4efe2');
-      function clearTokens() { tokens.children.slice().forEach(o => { tokens.remove(o); o.userData.pole.geometry.dispose(); }); known = 0; }
+      // 駒は、いつも正面を向く大きな札。木や建物に隠れない。✕は四角、○は丸。新しい駒は縁が水色
+      const face = (c, yes, hot) => new T.SpriteMaterial({ depthTest: false, depthWrite: false, map: canvasTex(128, 128, g => {
+        const shape = (r, f) => { g.fillStyle = f; g.beginPath(); if (yes) g.arc(64, 64, r, 0, 6.3); else { const k = r * .9, q = 16; g.moveTo(64 - k + q, 64 - k); g.arcTo(64 + k, 64 - k, 64 + k, 64 + k, q); g.arcTo(64 + k, 64 + k, 64 - k, 64 + k, q); g.arcTo(64 - k, 64 + k, 64 - k, 64 - k, q); g.arcTo(64 - k, 64 - k, 64 + k, 64 - k, q); } g.fill(); };
+        shape(63, '#0a1d20'); shape(59, hot ? '#19f0ff' : '#fff'); shape(hot ? 46 : 51, '#0a1d20'); shape(hot ? 42 : 46, c);
+        g.strokeStyle = '#0a1d20'; g.lineWidth = 15; g.lineCap = 'round'; g.beginPath(); if (yes) g.arc(64, 64, 20, 0, 6.3); else { g.moveTo(45, 45); g.lineTo(83, 83); g.moveTo(83, 45); g.lineTo(45, 83); } g.stroke(); }) });
+      const faces = PCOL.map(c => [false, true].map(yes => [false, true].map(hot => face(c, yes, hot))));
+      function clearTokens() { tokens.children.slice().forEach(o => tokens.remove(o)); known = 0; }
       function setMarks(marks, fresh, M) {
         if (marks.length < known) clearTokens();
-        for (; known < marks.length; known++) {
-          const m = marks[known], a = (-15 + m.p * 52.5) * Math.PI / 180, x = X(m.c) + .54 * Math.cos(a), z = Z(m.c) + .54 * Math.sin(a), h = Math.max(LEVEL, hgt(x, z)), up = M.terrain[m.c] === H.TERRAINS[0] || M.build[m.c] ? .72 : .34;
-          const g = new T.Group(), k = tm[m.p], tk = new T.Mesh(m.yes ? discG : cubeG, m.yes ? [k.s, k.o, k.o] : k.x); tk.position.y = up; if (m.yes) tk.scale.setScalar(1.1);
-          const pole = new T.Mesh(cyl(.018, .018, up, 5, 0, up / 2, 0), poleM), r = new T.Mesh(ringG, pink); r.position.y = up; r.userData.no = true;
-          g.add(tk, pole, r); const ol = new T.Mesh(tk.geometry, olMat); ol.userData.ol = true; tk.add(ol); shadow(tk); shadow(pole);
-          g.position.set(x, h, z); g.userData = { pole, ring: r, h, t: known > 0 && on && !calm ? 1 : 0 }; tokens.add(g);
-        }
-        tokens.children.forEach((g, i) => { g.userData.ring.visible = fresh(i); }); ren.shadowMap.needsUpdate = true;
+        for (; known < marks.length; known++) { const o = new T.Sprite(faces[0][0][0]); o.renderOrder = 9; o.userData = { t: known > 0 && on && !calm ? 1 : 0 }; tokens.add(o); }
+        const by = {}; marks.forEach((m, i) => (by[m.c] = by[m.c] || []).push(i));
+        for (const c in by) { const n = by[c].length, b = M.build[c]; by[c].forEach((i, k) => { // 1つなら大きく真ん中に、増えたら輪に並べる。建物のマスでは建物をよける
+          const o = tokens.children[i], m = marks[i], a = H.spin(n, k), r = n === 1 ? 0 : n === 2 ? .36 : .46, x = X(c) + (n === 1 && b ? .45 : Math.cos(a) * r), z = Z(c) + (n === 1 && b ? .4 : .12 + Math.sin(a) * r);
+          Object.assign(o.userData, { n, h: Math.max(LEVEL, hgt(X(c), Z(c) + .6)) + .3 }); o.position.set(x, o.userData.h, z); o.material = faces[m.p][m.yes ? 1 : 0][fresh(i) ? 1 : 0]; }); }
+        fit();
+      }
+      function fit() { // 画面上の大きさをほぼ一定に保つ（小さな画面でも読め、近づいても大きくなりすぎない）
+        const px = cv.clientWidth / 20.7 / V.zoom || 20; tokens.children.forEach(o => { const u = o.userData; o.scale.setScalar(clamp(24 / px, .3, u.n === 1 ? 1 : u.n === 2 ? .74 : .6)); });
       }
       const glow = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, uniforms: U, vertexShader: 'attribute float aUp;varying float vU;varying vec3 vP;void main(){vU=aUp;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader: 'uniform float uTime;varying float vU;varying vec3 vP;void main(){float a=pow(1.-vU,2.)*(.65+.25*sin(uTime*4.));float s=smoothstep(.86,1.,sin(vP.x*9.+vP.z*7.)*.5+.5)*smoothstep(.12,.0,abs(fract(uTime*.7+vP.x*.6)-vU));gl_FragColor=vec4(mix(vec3(1.,.12,.72),vec3(1.),pow(1.-vU,5.))*a+s,1.);}' });
@@ -424,8 +427,8 @@ gl_FragColor.rgb=show(gl_FragColor.rgb,vWp.xz,uTime,1.);}` }),
         if (gapMs < 400 && ++frames > 20) { slow = slow * .95 + gapMs * .05; if (slow > 38 && ratio > .8 && frames > 60) { ratio = Math.max(.8, ratio * .8); ren.setPixelRatio(ratio); size(); frames = 0; slow = 0; } }
         const k = calm ? 1 : 1 - Math.exp(-7 * dt); for (const i in V) V[i] += (goal[i] - V[i]) * k;
         if (hgt) {
-          moveBeasts(U.uTime.value); let drop = false;
-          tokens.children.forEach(g => { const u = g.userData; if (u.t > 0) { u.t = Math.max(0, u.t - dt * 2.2); g.position.y = u.h + u.t * u.t * 2.2; drop = true; } }); if (drop) ren.shadowMap.needsUpdate = true;
+          moveBeasts(U.uTime.value); 
+          tokens.children.forEach(o => { const u = o.userData; if (u.t > 0) { u.t = Math.max(0, u.t - dt * 2.2); o.position.y = u.h + u.t * u.t * 2.2; } }); fit();
           lineM[1].opacity = calm ? 1 : .8 + .2 * Math.sin(now * .006);
           if (boss) { const b = boss.userData; b.t = Math.min(1, b.t + (calm ? 1 : dt * .8)); const e = 1 - Math.pow(1 - b.t, 3); boss.position.y = b.h - 1.1 * (1 - e) + (calm ? 0 : Math.abs(Math.sin(now * .004)) * .07 * e); boss.rotation.y = V.yaw * Math.PI / 180 + (calm ? 0 : Math.sin(now * .0016) * .35); if (b.t < 1) ren.shadowMap.needsUpdate = true; }
         }

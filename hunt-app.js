@@ -1,5 +1,5 @@
 {
-const VER = '?v=33dac065d2'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=68df0b0966'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -172,12 +172,13 @@ function land() {
   }
   $('land').innerHTML = s;
 }
-const mark = (m, fresh) => {
-  const a = (-15 + m.p * 52.5) * Math.PI / 180, x = cx(m.c) + 11.3 * Math.cos(a), y = cy(m.c) + 10.6 * Math.sin(a) + 1;
-  // 縁は外側に重ねる（駒の色を隠さない）。新しい駒は、黒い縁の外に水色と黒の輪
-  const shape = (r, look) => m.yes ? `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>` : `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" ${look}/>`;
-  return (fresh ? shape(8.3, 'fill="#0a1d20"') + shape(7.5, 'fill="#19f0ff"') : '') + shape(5.4, 'fill="#0a1d20"') + shape(4.2, `fill="${PC[m.p]}"`)
-    + (m.yes ? '' : `<path d="M${x - 2.4} ${y - 2.4}l4.8 4.8m0-4.8l-4.8 4.8" stroke="#0a1d20" stroke-width="1.5"/>`);
+const mark = (m, fresh, all = [m]) => {
+  // マスに駒が1つだけなら大きく真ん中に、増えたら輪に並べる（3Dと同じ）。建物のマスでは建物をよける
+  const same = all.filter(x => x.c === m.c), n = same.length, i = same.findIndex(x => x.p === m.p), side = n === 1 && z.map.build[m.c], k = side ? 1 : n === 1 ? 1.4 : n === 2 ? 1.05 : .88, a = H.spin(n, i), d = n === 1 ? 0 : n === 2 ? 8 : 9, x = cx(m.c) + (side ? 11 : Math.cos(a) * d), y = cy(m.c) + (side ? 9 : 4 + Math.sin(a) * d);
+  // 縁は外側に重ねる（駒の色を隠さない）。新しい駒は水色、ほかは白の縁
+  const shape = (r, look) => { r *= k; return m.yes ? `<circle cx="${x}" cy="${y}" r="${r}" ${look}/>` : `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="1.2" ${look}/>`; }, b = 2.5 * k;
+  return (fresh ? shape(7.6, 'fill="#0a1d20"') + shape(6.9, 'fill="#19f0ff"') : shape(6.1, 'fill="#fff"')) + shape(5.3, 'fill="#0a1d20"') + shape(4.4, `fill="${PC[m.p]}"`)
+    + (m.yes ? '' : `<path d="M${x - b} ${y - b}l${2 * b} ${2 * b}m0-${2 * b}l-${2 * b} ${2 * b}" stroke="#0a1d20" stroke-width="${1.9 * k}" stroke-linecap="round"/>`);
 };
 
 function el(tag, text, cls) { const x = document.createElement(tag); x.textContent = text || ''; x.className = cls || ''; return x; }
@@ -326,7 +327,7 @@ function draw() {
   let s = '';
   const lit = litSet();
   if (lit) H.ALL.forEach(i => { if (!lit[i]) s += `<polygon points="${hex(i, 20)}" fill="#16352b" opacity=".66"/>`; });
-  g.marks.forEach((m, i) => { s += mark(m, i >= g.seen && g.turn >= g.players * 2 && !g.done); });
+  g.marks.forEach((m, i) => { s += mark(m, i >= g.seen && (g.seen > 0 || g.turn >= g.players * 2) && !g.done, g.marks); });
   if (sel !== null) s += `<polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="7" class="glow"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="5.4"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
   $('over').innerHTML = s;
   drawCell(); drawNotes(); drawEnd(); sync3(); listen();
@@ -419,7 +420,7 @@ let built = null;
 function sync3() {
   if (!view3 || !want3 || !g) return;
   if (built !== z) { view3.build(z); built = z; }
-  view3.update({ marks: g.marks, fresh: i => i >= g.seen && g.turn >= g.players * 2 && !g.done, sel, lit: litSet(), target: g.done ? z.target : null, monster: g.done ? Monsters.pick(z).id : null, map: z.map });
+  view3.update({ marks: g.marks, fresh: i => i >= g.seen && (g.seen > 0 || g.turn >= g.players * 2) && !g.done, sel, lit: litSet(), target: g.done ? z.target : null, monster: g.done ? Monsters.pick(z).id : null, map: z.map });
 }
 async function show(is3, keep) {
   want3 = is3;

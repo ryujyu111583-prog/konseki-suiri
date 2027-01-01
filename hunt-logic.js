@@ -272,7 +272,8 @@
     return best || { type: 'search', c: top };
   }
 
-  const api = { COLS, ROWS, N, ALL, NEAR, TERRAINS, BEASTS, BUILDS, COLORS, LEVELS, col, row, cellName, dist, makeRng,
+  const spin = (n, i) => (n === 2 ? 0 : n === 4 ? Math.PI / 4 : Math.PI / 2) + i * 2 * Math.PI / n; // 1マスに n 個の駒を並べるときの i 番目の向き（2Dと3Dで共通）
+  const api = { spin, COLS, ROWS, N, ALL, NEAR, TERRAINS, BEASTS, BUILDS, COLORS, LEVELS, col, row, cellName, dist, makeRng,
     makePuzzle, makePool, common, fits, blocked, has, canAsk, cubeSpots, ask, search, candidates, chances, cpuCube, cpuTurn, insight, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Hunt = api;

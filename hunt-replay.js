@@ -55,7 +55,7 @@
       const gone = strict && !now.rough ? 'と、「答えは1マスだけ」の決まり' : '';
       for (const c of H.ALL) if (!now.cells[c]) s += was && was.cells[c] ? `<polygon points="${hex(c, 20)}" fill="#ff7a1a" opacity=".72"/><path d="M${ctx.cx(c) - 7} ${ctx.cy(c) + 9}l14-14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` : `<polygon points="${hex(c, 20)}" fill="#16352b" opacity=".74"/>`;
       const from = at > 1 ? steps[at - 2].n : 0;
-      g.marks.slice(0, at ? steps[at - 1].n : 0).forEach((m, i) => { s += mark(m, i >= from); });
+      g.marks.slice(0, at ? steps[at - 1].n : 0).forEach((m, i, all) => { s += mark(m, i >= from, all); });
       if (at) s += `<polygon points="${hex(steps[at - 1].c, 18.5)}" fill="none" stroke="#fff" stroke-width="6"/><polygon points="${hex(steps[at - 1].c, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
       over.innerHTML = s; map.setAttribute('aria-label', `${PN[me]}から見た候補は${now.n}マス。${PN[me]}の条件と駒${gone}で絞ったもの`);
     }
@@ -192,7 +192,7 @@
         const nx = list[i + 1]; const w = el('div', '', 'row'); if (nx) w.append(button('次の場面へ', () => { open(nx.s); draw(); }, 'main', false, 'qnext')); w.append(jump(q.s)); res.append(w); }
       ask.append(acts, hint); if (q.hint) { const l = el('ul'); V.filter(p => p !== me).forEach(p => l.append(el('li', `${PN[p]}：残り${seen.left[p].length}個${seen.left[p].length <= 8 ? ' ' + seen.left[p].map(k => z.pool[k].text).join('、') : '（まだ多い）'}`))); ask.append(el('p', `駒だけで考えた候補（明るいマス）は${seen.n}マスです。`, 'sm'), l); }
       ask.append(res); let s = ''; for (const c of H.ALL) if (q.hint && !seen.cells[c]) s += `<polygon points="${hex(c, 20)}" fill="#16352b" opacity=".74"/>`;
-      m0.forEach(m => { s += mark(m, false); }); if (q.sel !== null) s += `<polygon points="${hex(q.sel, 18.5)}" fill="none" stroke="#fff" stroke-width="6"/><polygon points="${hex(q.sel, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
+      m0.forEach(m => { s += mark(m, false, m0); }); if (q.sel !== null) s += `<polygon points="${hex(q.sel, 18.5)}" fill="none" stroke="#fff" stroke-width="6"/><polygon points="${hex(q.sel, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
       over.innerHTML = s; map.style.cursor = 'pointer'; map.setAttribute('tabindex', '0'); map.setAttribute('aria-label', `地図。矢印キーでマスを選べます。${q.sel === null ? '' : `今は${cell(q.sel)}`}`);
       map.onclick = e => { const b = map.getBoundingClientRect(), X = (e.clientX - b.left) / b.width * 372, Y = (e.clientY - b.top) / b.height * 330; let best = 0; for (const c of H.ALL) if (Math.hypot(ctx.cx(c) - X, ctx.cy(c) - Y) < Math.hypot(ctx.cx(best) - X, ctx.cy(best) - Y)) best = c; q.sel = best; draw(); };
       const grid2 = el('div', '', 'rgrid'), l = el('div'); l.append(map); grid2.append(l, ask); quiz.append(el('p', 'どの場面を考え直す？（＊は見直したい場面）', 'sm'), pick, lead, grid2);
