@@ -108,6 +108,7 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 /* メモの一覧：条件とチェックを1枚にまとめ、スマホでも2列に並べる */
 #list{gap:5px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(126px,1fr))}#list li{grid-template-columns:minmax(0,1fr) 40px;gap:0;background:var(--card);border:1.5px solid var(--line);border-radius:12px}#list li.hit{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#list li.out{background:transparent;border-style:dashed}
 #list button{background:none;border:0;border-radius:11px;box-shadow:none;font-weight:500;font-size:13.5px;line-height:1.3;padding:4px 0 4px 9px}#list .x{padding:0}#list .x::before{width:26px;height:26px;font-size:15px}
+#keysay.on{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:700;margin-bottom:4px}#keysay button{pointer-events:auto;padding:4px 12px;font-size:14px}
 #notes .row{margin-top:6px;gap:6px}#notes .row button{padding:4px 11px;font-size:14px}#list .x::before{box-sizing:border-box}#list .x::before{background:var(--ok);border-color:var(--ok);color:#fff}#list .gone{opacity:1}#list button[aria-pressed=true]{background:none;color:var(--ink)}
 #veil{background:#ffcf33;color:#16352b}#veil button{background:#16352b;color:#fff}#end{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}#end .sm{color:var(--sub)}.bar b{background:var(--ok)}
 .theater #legend,.theater #legend .sm{color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
@@ -161,7 +162,7 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 </div>
 <div id="stage" hidden><p id="load">3Dの地図を準備しています…</p></div>
 <div id="wrap"><svg id="map" viewBox="0 0 372 330" tabindex="0" role="application" aria-label="地図。矢印キーでマスを選べます"><g id="land"></g><g id="over"></g></svg></div>
-<div id="legend"><span id="keys"></span><p class="sm">丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。<span id="leg3">ドラッグで回る、2本指かホイールで拡大、2本指か右ドラッグで移動。</span></p></div>
+<div id="legend"><span id="keys"></span><div id="keysay" class="sm" aria-live="polite"></div><p class="sm">丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。<span id="leg3">ドラッグで回る、2本指かホイールで拡大、2本指か右ドラッグで移動。</span></p></div>
 </section>
 <section class="act"><div id="cell" aria-live="polite"></div></section>
 <section class="side">
@@ -198,10 +199,10 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=53722fcc8e"></script>
-<script src="hunt-monsters.js?v=53722fcc8e"></script>
-<script src="hunt-net.js?v=53722fcc8e"></script>
-<script src="hunt-replay.js?v=53722fcc8e"></script>
-<script src="hunt-app.js?v=53722fcc8e"></script>
+<script src="hunt-logic.js?v=13a196c6b0"></script>
+<script src="hunt-monsters.js?v=13a196c6b0"></script>
+<script src="hunt-net.js?v=13a196c6b0"></script>
+<script src="hunt-replay.js?v=13a196c6b0"></script>
+<script src="hunt-app.js?v=13a196c6b0"></script>
 </body>
 </html>

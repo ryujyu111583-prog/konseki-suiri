@@ -1,5 +1,5 @@
 {
-const VER = '?v=53722fcc8e'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=13a196c6b0'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -21,7 +21,9 @@ const ART = {
   翼獣: () => '<path d="M0-5Q2-9 5-6.6L3.4-3.4Q9-9.5 14-6.5 10.5-4.6 10 0 7-1 5 2 3 2.4 1.6 4L3 9.5 0 7.6-3 9.5-1.6 4Q-3 2.4-5 2-7-1-10 0-10.5-4.6-14-6.5-9-9.5-3.4-3.4-2-4.6 0-5z" fill="#fff" stroke="#1d3d6b" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/>'
 };
 const SPOT = { ...Object.fromEntries(H.TERRAINS.map(t => [t, i => z.map.terrain[i] === t])), 祠: i => z.map.build[i] && z.map.build[i].type === '祠', 塔: i => z.map.build[i] && z.map.build[i].type === '塔', 角獣: i => z.map.beast[i] === '角獣', 翼獣: i => z.map.beast[i] === '翼獣' };
-const litSet = () => spot ? H.ALL.map(i => !!SPOT[spot](i)) : hl === null ? null : z.pool[hl].set;
+// 凡例は複数選べる。同じ種類どうし（森と山など）は「どちらか」、違う種類（山と角獣など）は「重なる所」
+const KINDS = [H.TERRAINS, ['祠', '塔'], ['角獣', '翼獣']], spots = () => KINDS.map(a => a.filter(k => spot && spot.includes(k))).filter(a => a.length);
+const litSet = () => spot ? H.ALL.map(i => spots().every(a => a.some(k => SPOT[k](i)))) : hl === null ? null : z.pool[hl].set;
 const cx = i => 21 + 30 * H.col(i), cy = i => 18 + 34.64 * (H.row(i) + (H.col(i) & 1) / 2);
 const LINE = { 角獣: { band: '#fff', line: '#e0140f' }, 翼獣: { band: '#0b1424', line: '#fff', dash: 1 } };
 const corner = (i, k, r) => [cx(i) + r * Math.cos(k * Math.PI / 3), cy(i) + r * Math.sin(k * Math.PI / 3)];
@@ -286,9 +288,14 @@ function draw() {
     $('own').replaceChildren(t, b);
   }
   $('keys').replaceChildren(...Object.keys(SPOT).map(k => {
-    const b = button('', () => { hl = null; spot = spot === k ? null : k; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
-    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k + (k.endsWith('獣') ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります'; b.setAttribute('aria-pressed', spot === k); return b;
+    const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
+    b.innerHTML = `<svg viewBox="-16 -16 32 32" aria-hidden="true">${SYM[k] ? `<circle r="16" fill="${TC[k]}"/><g transform="scale(1.15)">${SYM[k]}</g>` : ART[k]('#f2b705')}</svg>`; b.append(k + (k.endsWith('獣') ? 'の縄張り' : '')); if (LINE[k]) b.insertAdjacentHTML('beforeend', `<svg class="ln" viewBox="0 0 34 10" aria-hidden="true"><path d="M4 5H30" stroke="${LINE[k].band}" stroke-width="8" stroke-linecap="round"/><path d="M4 5H30" stroke="${LINE[k].line}" stroke-width="4" ${LINE[k].dash ? 'stroke-dasharray="6 4"' : 'stroke-linecap="round"'}/></svg>`); b.title = '押すと、ある場所が光ります。いくつでも選べます'; b.setAttribute('aria-pressed', !!spot && spot.includes(k)); return b;
   }));
+  const ks = $('keysay'); ks.className = spot ? 'on' : 'sm';
+  if (spot) {
+    const n = litSet().filter(Boolean).length;
+    ks.replaceChildren(el('span', `${spots().map(a => a.map(k => k + (k.endsWith('獣') ? 'の縄張り' : '')).join('か')).join(' ＆ ')}：${n ? n + 'マス' : '重なる所はありません'}`), button('全部消す', () => { spot = null; draw(); $('key0').focus({ preventScroll: true }); }, '', false, 'keyoff'));
+  } else ks.textContent = '押すと地図で光ります。いくつも選ぶと、重なる所だけが光ります。';
   const veil = !g.online && !g.done && human(p) && v !== p;
   $('veil').hidden = !veil;
   if (veil) $('veil').replaceChildren(el('h2', `${PN[p]}の人の番です`), el('p', '端末を渡してください。条件とメモは、ほかの人に見せないようにします。'),
