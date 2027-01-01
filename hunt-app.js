@@ -1,5 +1,5 @@
 {
-const VER = '?v=7ce4b46acb'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=33dac065d2'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -267,10 +267,23 @@ function monsterCard() {
   Monsters.LIST.forEach(x => { const s = el('span', '', got.includes(x.id) ? '' : 'no'); s.innerHTML = portrait(x); s.title = got.includes(x.id) ? x.name : `まだ見つけていない（${x.at}）`; s.setAttribute('role', 'img'); s.setAttribute('aria-label', s.title); row2.append(s); });
   const d = el('div'); d.append(box, row2, button('図鑑を見る', openBook, '', false, 'seebook')); if (g.online ? g.winner !== g.viewer : g.winner >= g.humans) d.append(el('p', '自分で見つけると、図鑑に載ります。', 'sm')); return d;
 }
+// 手の質。1人の画面でだけ採点し、端末に30回分まで残す（1台で交代する対戦では、誰の成績か混ざるので残さない）
+const GROW = 'trace_hunt_growth', growth = () => { const a = store(GROW); return Array.isArray(a) ? a.filter(v => v && Number.isFinite(v.s) && v.s >= 0 && v.s <= 100).slice(-30) : []; };
+let rated = null;
+const gameKey = () => `${g.seed}/${g.players}/${g.adv ? 1 : 0}/${g.marks.length}/${g.turn}`;
+function gradeCard() {
+  const d = el('div', '', 'grade'), me = g.online ? g.viewer : g.humans === 1 ? 0 : null, id = gameKey(), p = el('p', '自分の手の採点、同じ場面の考え直し、1手ずつの棋譜を見られます。', 'sm');
+  d.append(button('振り返る', openReplay, 'main', false, 'replay'), p); if (me === null) return d;
+  if (!rated || rated.id !== id) { const mine = rated = { id }; window.HuntReview.run(z, { ...g, marks: g.marks.slice() }, me, l => {
+    mine.n = window.HuntReview.points(l); mine.low = l.filter(v => v.r.pts < 60).length; if (rated !== mine || !g || !g.done) return;
+    const a = growth(); if (mine.n !== null && !a.some(v => v.id === id)) store(GROW, [...a, { id, s: mine.n }].slice(-30)); drawEnd(); }); }
+  if (Number.isFinite(rated.n)) { const b = el('strong', `手の質 ${rated.n}点`); p.replaceChildren(b, rated.low ? `　見直したい場面が${rated.low}つあります。` : '　大きく損をした手はありません。'); }
+  return d;
+}
 function drawEnd() {
   const box = $('end'); box.hidden = !g.done;
   if (!g.done) return;
-  box.replaceChildren(el('h2', `${name(g.winner)}の勝ち`), el('p', `${H.cellName(z.target)}（${z.map.terrain[z.target]}）にいました。${Math.max(1, g.turn - g.players * 2 + 1)}手番で決着。`), monsterCard(), button('棋譜で振り返る', openReplay, 'main', false, 'replay'), el('p', '1手ずつ戻して、誰がどう候補を絞っていったかを見られます。', 'sm'));
+  box.replaceChildren(el('h2', `${name(g.winner)}の勝ち`), el('p', `${H.cellName(z.target)}（${z.map.terrain[z.target]}）にいました。${Math.max(1, g.turn - g.players * 2 + 1)}手番で決着。`), monsterCard(), gradeCard());
   const h = el('h2', '条件を重ねると、本当に1マスになる'); h.style.cssText = 'font-size:18px;margin-top:12px'; box.append(h);
   const bars = [['地図全体', 108]];
   z.clues.forEach((k, p) => bars.push([`${PN[p]}：${z.pool[k].text}`, H.common(z.pool, z.clues.slice(0, p + 1)).length]));
@@ -353,7 +366,7 @@ let rep = null;
 function openReplay() {
   if (!g || !g.done) return;
   const names = Array.from({ length: g.players }, (_, p) => name(p));
-  rep = window.HuntReplay({ z, g: { ...g, marks: g.marks.slice() }, el, button, name: p => names[p], PN, PC, TC, mark, hex, cx, cy, land: $('land').innerHTML, box: $('repin'), me: g.viewer || 0 });
+  rep = window.HuntReplay({ z, g: { ...g, marks: g.marks.slice() }, el, button, name: p => names[p], PN, PC, TC, mark, hex, cx, cy, land: $('land').innerHTML, box: $('repin'), me: g.viewer || 0, growth: g.online || g.humans === 1 ? growth : null });
   $('repbox').showModal(); $('repbox').scrollTop = 0; rep.start();
 }
 $('repbox').addEventListener('close', () => { if (rep) rep.stop(); });
@@ -367,9 +380,9 @@ function applySet() {
   if (view3) { view3.calm(isCalm()); pads(); }
 }
 function wipe(ask) { // 確認してから消す（確認の小窓を出せない場所でも使えるよう、画面の中で聞く）
-  const n = book().length, box = $('wipe');
-  if (!ask) { box.replaceChildren(button(n ? '図鑑の記録を消す' : '記録はまだありません', () => { wipe(true); $('wipeno').focus(); }, '', !n, 'wipego')); return; }
-  box.replaceChildren(el('p', `見つけた${n}種類の記録を全部消します。元には戻せません。`), row([button('消さない', () => { wipe(); $('wipego').focus(); }, 'main', false, 'wipeno'), button('全部消す', () => { store(BOOK, null); store(REC, null); wipe(); if (g) draw(); }, '', false, 'wipeyes')]));
+  const n = book().length, k = growth().length, box = $('wipe');
+  if (!ask) { box.replaceChildren(button(n || k ? '図鑑と手の質の記録を消す' : '記録はまだありません', () => { wipe(true); $('wipeno').focus(); }, '', !n && !k, 'wipego')); return; }
+  box.replaceChildren(el('p', `見つけた${n}種類と、手の質${k}回分の記録を全部消します。元には戻せません。`), row([button('消さない', () => { wipe(); $('wipego').focus(); }, 'main', false, 'wipeno'), button('全部消す', () => { store(BOOK, null); store(REC, null); store(GROW, null); wipe(); if (g) draw(); }, '', false, 'wipeyes')]));
 }
 document.querySelectorAll('[data-set]').forEach(box => { const k = box.dataset.set; OPT[k].forEach(([v, t]) => {
   const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'set-' + k; i.value = v; i.id = `set-${k}-${v}`; i.checked = set[k] === v;

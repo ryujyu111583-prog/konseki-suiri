@@ -198,21 +198,43 @@
     }
     return { cells, left, n: cells.filter(Boolean).length, rough };
   }
+  // who[i] に c を聞いたあとに残る迷い（エントロピー）。答えが聞く前から決まっているなら null
+  const split = (z, w, i, c) => {
+    const yes = new Float64Array(N); let n = 0, left = 0, yesN = 0, noN = 0;
+    w.count[i].forEach((row, k) => { if (row && z.pool[k].set[c]) for (let h = 0; h < N; h++) { yes[h] += row[h]; n += row[h]; } });
+    if (!n || n === w.total) return null;
+    for (let h = 0; h < N; h++) { const y = yes[h], x = w.cell[h] - y; if (y) { left -= y * Math.log2(y / n); yesN++; } if (x) { left -= x * Math.log2(x / (w.total - n)); noN++; } }
+    return { left: left / w.total, yes: n / w.total, yesN, noN };
+  };
+  const topOf = w => { let t = 0; for (const c of ALL) if (w.cell[c] > w.cell[t]) t = c; return t; };
+  const bestAsk = (z, marks, w) => { // 残る迷いが一番小さくなる質問
+    let best = null; w.who.forEach((p, i) => { for (const c of ALL) { const x = canAsk(marks, p, c) && split(z, w, i, c); if (x && (!best || x.left < best.left)) best = { type: 'ask', p, c, left: x.left }; } }); return best;
+  };
   function masterTurn(z, marks, me, level, rng) {
-    const { who, count, cell, total } = worlds(z, marks, me, LEVELS[level].slack, rng);
-    if (!total) return null;
-    let top = 0; for (const c of ALL) if (cell[c] > cell[top]) top = c;
-    if (cell[top] / total >= LEVELS[level].sure) return { type: 'search', c: top };
-    let best = null; // 答えを聞いたあとに残る迷い（エントロピー）が一番小さくなる質問
-    who.forEach((p, i) => { for (const c of ALL) {
-      if (!canAsk(marks, p, c)) continue;
-      const yes = new Float64Array(N); let n = 0, left = 0;
-      count[i].forEach((row, k) => { if (row && z.pool[k].set[c]) for (let h = 0; h < N; h++) { yes[h] += row[h]; n += row[h]; } });
-      if (!n || n === total) continue;
-      for (let h = 0; h < N; h++) { const y = yes[h], x = cell[h] - y; if (y) left -= y * Math.log2(y / n); if (x) left -= x * Math.log2(x / (total - n)); }
-      left /= total; if (!best || left < best.left) best = { type: 'ask', p, c, left };
-    } });
-    return best || { type: 'search', c: top };
+    const w = worlds(z, marks, me, LEVELS[level].slack, rng); if (!w.total) return null;
+    const top = topOf(w); if (w.cell[top] / w.total >= LEVELS[level].sure) return { type: 'search', c: top };
+    return bestAsk(z, marks, w) || { type: 'search', c: top };
+  }
+  // 振り返り用：me がその場面で知り得たことだけから、手の良さを0〜100で採点する。結果の当たり外れは使わない
+  const SHOT = 0.3; // この見込みがあれば、探索は十分に良い手とみなす
+  function judge(z, marks, me) {
+    const w = worlds(z, marks, me, 0, makeRng(1)); if (!w.total) return null;
+    const rough = w.who.reduce((n, p) => n * candidates(z, marks, p, z.clues[me]).length, 1) > MANY, top = topOf(w), chance = c => w.cell[c] / w.total, sure = !rough && chance(top) === 1;
+    let now = 0; for (const c of ALL) if (w.cell[c]) now -= chance(c) * Math.log2(chance(c));
+    const ba = sure ? null : bestAsk(z, marks, w), most = ba ? now - ba.left : 0, worth = x => x && most > 0 ? Math.max(0, now - x.left) / most : 0;
+    const best = sure || chance(top) >= SHOT || !ba ? { type: 'search', c: top } : { type: 'ask', p: ba.p, c: ba.c };
+    const rate = m => {
+      if (m.type === 'search') {
+        const p = chance(m.c); if (sure) return p === 1 ? { pts: 100, kind: 'win', p } : { pts: 10, kind: 'miss', p };
+        let next = null; for (let i = 1; i < z.players && next === null; i++) { const q = (me + i) % z.players; if (!has(marks, q, m.c)) next = q; }
+        const info = next === null ? 0 : worth(split(z, w, w.who.indexOf(next), m.c)), pts = Math.round(100 * Math.min(1, Math.max(p / SHOT, info)));
+        return !p && !rough ? { pts: Math.min(40, pts), kind: 'dead', p } : { pts, kind: pts >= 60 ? 'shot' : 'long', p };
+      }
+      const i = w.who.indexOf(m.p), x = split(z, w, i, m.c), yes = x ? x.yes : w.count[i].some((row, k) => row && z.pool[k].set[m.c]) ? 1 : 0;
+      if (sure) return { pts: 30, kind: 'miss', yes }; if (!x) return { pts: rough ? 10 : 0, kind: rough ? 'skew' : 'known', yes };
+      const pts = Math.round(100 * Math.min(1, worth(x))); return { pts, kind: pts >= 60 ? 'good' : yes > 0.8 || yes < 0.2 ? 'skew' : 'weak', yes, yesN: x.yesN, noN: x.noN };
+    };
+    return { best, rate, rough, sure, top, chance };
   }
 
   function cpuCube(z, marks, p, level, rng) {
@@ -251,7 +273,7 @@
   }
 
   const api = { COLS, ROWS, N, ALL, NEAR, TERRAINS, BEASTS, BUILDS, COLORS, LEVELS, col, row, cellName, dist, makeRng,
-    makePuzzle, makePool, common, fits, blocked, has, canAsk, cubeSpots, ask, search, candidates, chances, cpuCube, cpuTurn, insight };
+    makePuzzle, makePool, common, fits, blocked, has, canAsk, cubeSpots, ask, search, candidates, chances, cpuCube, cpuTurn, insight, judge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Hunt = api;
 })(typeof window !== 'undefined' ? window : globalThis);
