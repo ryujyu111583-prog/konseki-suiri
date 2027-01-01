@@ -1,5 +1,5 @@
 {
-const VER = '?v=68df0b0966'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=482eb3549e'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -237,7 +237,7 @@ function drawNotes() {
       : [wrong ? `外しすぎ：${wrong}個。まだ可能性がある条件を外しています。` : '', miss ? `外し忘れ：${miss}個。駒と合わない条件がまだ残っています。` : ''].filter(Boolean).join('\n') }; draw();
   }, '', false, 'check');
   box.append(row([...(can && !g.auto ? [check] : []), ...(g.online ? [] : [auto]), hide]));
-  const res = el('p', g.auto ? '駒と合わない条件は、全部自動で外れています。見直しはいりません。オフにすると、自分で付けたメモに戻ります。' : can && review && review.now === now ? review.text : '', g.auto ? '' : review ? review.kind : '');
+  const res = el('p', !g.auto && can && review && review.now === now ? review.text : '', !g.auto && review ? review.kind : '');
   res.id = 'review'; res.setAttribute('role', 'status'); box.append(res);
   const left = z.pool.length - 1 - gone.length;
   // 押したときの働き。自動のときは、消す操作はない
