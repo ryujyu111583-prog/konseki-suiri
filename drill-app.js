@@ -36,7 +36,7 @@ function draw() {
   $('about').textContent = `${L.title}：${L.sub}。全員の条件に合う1マスを当てます。`;
   $('own').replaceChildren('あなた（黄）の条件：', el('strong', z.own.text)); drawMap();
   $('mark').disabled = $('answer').disabled = sel === null || done; $('mark').textContent = sel !== null && out.has(sel) ? '候補に戻す' : '候補から外す'; $('answer').textContent = sel === null ? 'ここが答え' : `${D.cell(sel)}が答え`;
-  $('hint').disabled = shown === steps.length; $('hint').textContent = shown === steps.length ? '解き方を表示中' : shown === steps.length - 1 ? '答えと解き方を見る' : `ヒントを見る（${shown}/${steps.length - 1}）`; $('next').textContent = done ? '次の問題' : '別の問題'; $('next').className = done ? 'main' : '';
+  $('hint').disabled = shown === steps.length; $('hint').textContent = shown === steps.length ? '解き方を表示中' : shown === steps.length - 1 ? '答えを見る' : `ヒント（${shown}/${steps.length - 1}）`; $('next').textContent = done ? '次の問題' : '別の問題'; $('next').className = done ? 'main' : '';
   $('msg').textContent = say[0]; $('msg').className = say[1];
   $('who').replaceChildren(...z.others.map((o, p) => {
     const box = el('div', '', 'who'), h = el('h3'), dot = el('i'), ul = el('div', '', 'cand'); dot.style.background = PC[p + 1]; h.append(dot, `${'赤青'[p]}の条件は、この中のどれか`);

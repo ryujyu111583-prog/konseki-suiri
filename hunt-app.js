@@ -1,5 +1,5 @@
 {
-const VER = '?v=b101edc14c'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=2bb48f7e41'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -37,7 +37,7 @@ const OPT = { theme: [['light', '明るい'], ['dark', '暗い'], ['auto', '端�
   speed: [['mid', 'ふつう'], ['slow', 'ゆっくり'], ['fast', '速い']], sure: [['no', '確かめない'], ['yes', '確かめる']], sound: [['off', 'なし'], ['on', 'あり']] };
 const set = {}; { const s = store(SK) || {}; for (const k in OPT) set[k] = OPT[k].some(o => o[0] === s[k]) ? s[k] : OPT[k][0][0]; }
 let sure = null; // 探索を確かめている手番とマス
-let z, g, sel = null, hl = null, spot = null, review = null, tab = null, msg = '', tone = '', timer = null, big = false;
+let z, g, sel = null, hl = null, spot = null, review = null, tab = null, msg = '', tone = '', timer = null, big = false, tidy = false, pen = true; // tidy＝外した条件を隠す、pen＝条件を押すと消す
 let net = null, net0 = null, busy = false; // オンライン対戦の状態、部屋に入る前の画面、送信中か
 const save = () => { if (g.online) { keepNet(); return; } try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) { /* 保存なしで遊ぶ */ } };
 const say = (t, k = '') => { msg = t; tone = k; };
@@ -180,25 +180,21 @@ const mark = (m, fresh) => {
 function el(tag, text, cls) { const x = document.createElement(tag); x.textContent = text || ''; x.className = cls || ''; return x; }
 function button(text, fn, cls, off, id) { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; b.disabled = !!off; if (id) b.id = id; return b; }
 
-function near(c, hit) { let d = 99; H.ALL.forEach(i => { if (hit(i)) d = Math.min(d, H.dist(c, i)); }); return d; }
 function drawCell() {
-  $('zoom').hidden = want3; $('zoom').textContent = big ? '元の大きさ' : '地図を拡大'; $('zoom').setAttribute('aria-pressed', big);
+  $('zoom').hidden = want3; $('zoom').textContent = big ? '元に戻す' : '拡大'; $('zoom').setAttribute('aria-pressed', big);
   const box = $('cell'); box.replaceChildren();
   if (sel === null) { box.append(el('p', '地図のマスを選ぶと、ここに説明と行動が出ます。', 'sm')); return; }
   const m = z.map, c = sel, b = m.build[c], here = g.marks.filter(x => x.c === c);
   box.append(el('h2', `${H.cellName(c)}：${m.terrain[c]}${m.beast[c] ? '・' + m.beast[c] + 'の縄張り' : ''}${b ? `・${b.color}色の${b.type}` : ''}`));
-  const acts = row([]); acts.className = 'acts'; box.append(acts);
-  box.append(el('p', here.length ? '置かれた答え：' + here.map(x => PN[x.p] + ox(x.yes)).join(' ') : 'まだ誰の答えもありません。', 'sm'));
-  const D = [...H.TERRAINS.map(t => [t, i => m.terrain[i] === t]), ...H.BEASTS.map(t => [t, i => m.beast[i] === t]), ...H.BUILDS.map(t => [t, i => m.build[i] && m.build[i].type === t]),
-    ...H.COLORS.slice(0, g.adv ? 4 : 3).map(k => [k + 'の建物', i => m.build[i] && m.build[i].color === k])];
-  box.append(el('p', '一番近いものまでの距離：' + D.map(([t, f]) => t + near(c, f)).join('、'), 'sm'));
+  const acts = row([]), top = el('div', '', 'top'); acts.className = 'acts'; top.append(box.lastChild, acts); box.append(top); // ボタンが1つだけなら、マスの名前の右に並べる
+  if (here.length) box.append(el('p', '置かれた答え：' + here.map(x => PN[x.p] + ox(x.yes)).join(' '), 'sm'));
   if (myTurn() && !busy) {
     const me = cur();
     if (g.phase === 'act') {
       for (let k = 1; k < g.players; k++) { const p = (me + k) % g.players; const b = button(`${PN[p]}に質問`, () => act('ask', p), 'ask', !H.canAsk(g.marks, p, c), 'ask' + p); b.style.setProperty('--c', AC[p]); acts.append(b); }
       const no = H.blocked(g.marks, c), fit = H.fits(z, me, c);
       const at = `${g.no || g.seed}-${g.turn}-${c}`, ask2 = set.sure === 'yes' && !no && fit;
-      acts.append(button(ask2 && sure === at ? 'もう一度押すと探索' : 'ここを探索', () => { if (ask2 && sure !== at) { sure = at; draw(); return; } sure = null; act('search'); }, 'main', no || !fit, 'search'));
+      acts.append(button(ask2 && sure === at ? 'もう一度\u200b押す' : '探索する', () => { if (ask2 && sure !== at) { sure = at; draw(); return; } sure = null; act('search'); }, 'main', no || !fit, 'search'));
       if (no) box.append(el('p', '✕があるので、ここは答えではありません。', 'sm'));
       else if (!fit) box.append(el('p', 'あなたの条件に合わないマスなので、探索はできません。', 'sm'));
     } else {
@@ -207,47 +203,51 @@ function drawCell() {
       if (!ok) box.append(el('p', H.fits(z, me, c) ? 'あなたの条件に合うマスなので、✕は置けません。' : 'ここにはもう✕があります。', 'sm'));
     }
   }
-  acts.hidden = !acts.children.length;
+  acts.hidden = !acts.children.length; top.classList.toggle('one', acts.children.length === 1); acts.style.setProperty('--w', acts.children.length === 1 ? '140px' : acts.children.length * 64 + 'px');
 }
 const row = list => { const d = el('div', '', 'row'); d.append(...list); return d; };
+if (innerWidth < 900) $('logs').open = false;
 $('zoom').onclick = () => { big = !big; $('map').classList.toggle('big', big); draw();
   if (big && sel !== null) $('wrap').scrollLeft = cx(sel) / 372 * $('map').clientWidth - $('wrap').clientWidth / 2; };
 
 function drawNotes() {
   const box = $('notes'), v = g.viewer;
-  box.replaceChildren(el('h2', '推理メモ'));
+  const top = row([el('h2', '推理メモ')]); top.classList.add('nt'); box.replaceChildren(top);
   if (v === null) { box.append(el('p', '手番の人が画面を開くと表示されます。', 'sm')); return; }
   const others = H.ALL.slice(0, g.players).filter(p => p !== v);
   if (tab === null || tab === v) tab = others[0];
-  // オンラインでは「自動で外す」は使えない。「メモを見直す」は、部屋主が許可した人だけ使える
+  // オンラインでは「自動で外す」は使えない。「見直す」は、部屋主が許可した人だけ使える
   const can = !g.online || !!(g.help && g.help[v]); if (g.online) g.auto = false;
   const note = g.notes[v], own = z.clues[v], real = H.candidates(z, g.marks, tab, own);
   const gone = g.auto ? z.pool.map((_, k) => k).filter(k => k !== own && !real.includes(k)) : note[tab] || [];
-  box.append(row(others.map(p => { const b = button(name(p), () => { tab = p; hl = null; draw(); }, '', false, 'tab' + p); b.setAttribute('aria-pressed', p === tab); return b; })));
+  top.append(...row(others.map(p => { const nm = name(p), b = button(nm.replace('（CPU）', ''), () => { tab = p; hl = null; draw(); }, '', false, 'tab' + p); if (nm.includes('（CPU）')) b.append(el('span', '（CPU）', 'long')); b.setAttribute('aria-pressed', p === tab); return b; })).childNodes);
   const ans = g.marks.filter(m => m.p === tab);
   const info = el('p', `置いた駒：${ans.map(m => `${H.cellName(m.c)}（${z.map.terrain[m.c]}）${ox(m.yes)}`).join('、') || 'まだなし'}`); info.className = 'sm'; info.style.marginTop = '6px'; box.append(info);
-  const auto = button(g.auto ? '自動で外す：オン' : '自動で外す：オフ', () => { g.auto = !g.auto; review = null; save(); draw(); }, '', false, 'auto'); auto.setAttribute('aria-pressed', g.auto);
+  const auto = button(g.auto ? '自動：オン' : '自動：オフ', () => { g.auto = !g.auto; review = null; save(); draw(); }, '', false, 'auto'); auto.setAttribute('aria-pressed', g.auto); auto.setAttribute('aria-label', '駒と合わない条件を自動で外す');
+  const hide = button(tidy ? `外した${gone.length}個を出す` : '外した分を隠す', () => { tidy = !tidy; draw(); }, '', !gone.length, 'tidy'); hide.setAttribute('aria-pressed', tidy);
   // 見直しの結果は、押したときのメモと駒のままの間だけ出す（古い結果を残さない）
   const now = JSON.stringify([g.seed || g.no, v, tab, g.marks.length, gone]);
-  const check = button('メモを見直す', () => {
+  const check = button('見直す', () => {
     const miss = z.pool.map((_, k) => k).filter(k => k !== own && !real.includes(k) && !gone.includes(k)).length, wrong = gone.filter(k => real.includes(k)).length;
     review = { now, kind: wrong ? 'bad' : miss ? '' : 'good', text: !wrong && !miss ? '✓ 今ある駒から外せる条件は、全部正しく外せています。'
       : [wrong ? `外しすぎ：${wrong}個。まだ可能性がある条件を外しています。` : '', miss ? `外し忘れ：${miss}個。駒と合わない条件がまだ残っています。` : ''].filter(Boolean).join('\n') }; draw();
   }, '', false, 'check');
-  if (!g.online) box.append(row(g.auto ? [auto] : [check, auto])); else if (can) box.append(row([check]));
+  box.append(row([...(can && !g.auto ? [check] : []), ...(g.online ? [] : [auto]), hide]));
   const res = el('p', g.auto ? '駒と合わない条件は、全部自動で外れています。見直しはいりません。オフにすると、自分で付けたメモに戻ります。' : can && review && review.now === now ? review.text : '', g.auto ? '' : review ? review.kind : '');
   res.id = 'review'; res.setAttribute('role', 'status'); box.append(res);
   const left = z.pool.length - 1 - gone.length;
-  const cnt = el('p', `残り${left}個のどれか1つ。文字を押すと地図が光り、✓を押すと候補から外れます。`, 'sm'); cnt.style.marginTop = '6px'; box.append(cnt);
+  // 押したときの働き。自動のときは、消す操作はない
+  const erase = pen && !g.auto, seg = el('span'), cnt = row([el('p', `残り${left}個`, 'sm'), el('p', '押すと', 'sm'), seg]); seg.id = 'pen'; cnt.classList.add('cnt'); cnt.children[1].style.marginLeft = 'auto'; seg.style.marginLeft = 0;
+  for (const [t, v] of [['消す', true], ['光る', false]]) { const b = button(t, () => { pen = v; draw(); }, '', v && g.auto, v ? 'pen1' : 'pen0'); b.setAttribute('aria-pressed', erase === v); b.setAttribute('aria-label', v ? '条件を押すと候補から消す' : '条件を押すと地図で光る'); seg.append(b); }
+  box.append(cnt); let kind = null;
   const ul = el('ul'); ul.id = 'list';
   z.pool.forEach((q, k) => {
     if (k === own) return;
-    const li = el('li'), off = gone.includes(k);
-    const b = button(q.text, () => { spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, off ? 'gone' : '', false, 'n' + k); const cut = q.text.indexOf('から') + 2; if (cut > 1) { const t = el('span', q.text.slice(cut)); t.style.display = 'inline-block'; b.replaceChildren(q.text.slice(0, cut), t); } // 「から」の後ろで改行させる
-    li.className = (off ? 'out' : '') + (hl === k ? ' hit' : ''); b.setAttribute('aria-pressed', hl === k);
-    const x = button('', () => { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); }, off ? 'x off' : 'x', g.auto, 'x' + k); x.setAttribute('role', 'checkbox'); x.setAttribute('aria-checked', !off);
-    x.setAttribute('aria-label', q.text + 'を候補に残す');
-    li.append(b, x); ul.append(li);
+    const li = el('li'), off = gone.includes(k); if (off && tidy) return;
+    const b = button(q.text, () => { if (erase) { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); return; } spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, off ? 'gone' : '', false, 'n' + k); const cut = (q.text.includes('から') ? q.text.indexOf('から') : q.text.indexOf('でも')) + 2; if (cut > 1) { const t = el('span', q.text.slice(cut)); t.style.display = 'inline-block'; b.replaceChildren(q.text.slice(0, cut), t); } // 「から」の後ろで改行させる
+    const wide = q.text.includes('から'); li.className = (off ? 'out' : '') + (hl === k ? ' hit' : '') + (wide ? ' long2' : '') + (wide !== kind ? ' head' : ''); kind = wide; b.setAttribute('aria-pressed', hl === k);
+    b.setAttribute('aria-label', q.text + (off ? '（外した）' : ''));
+    li.append(b); ul.append(li);
   });
   box.append(ul);
 }
@@ -281,12 +281,14 @@ function drawEnd() {
 function draw() {
   if (!g) return;
   const id = document.activeElement && document.activeElement.id, v = g.viewer, p = cur();
-  $('own').hidden = false;
+  const own = $('own'), slim = innerWidth < 900 && !document.body.classList.contains('theater'); // スマホでは、自分の条件を3D・2Dと拡大の間に入れる
+  if (slim !== (own.parentNode === $('bar'))) { if (slim) $('v2').after(own); else $('veil').after(own); }
+  own.hidden = false;
   $('own').textContent = v === null ? '条件は、手番の人が画面を開くと表示されます。' : 'あなたの条件：';
   if (v !== null) {
     const t = el('span', 'あなたの条件：'); t.append(el('strong', z.pool[z.clues[v]].text));
     const b = button('', () => { spot = null; hl = hl === z.clues[v] ? null : z.clues[v]; draw(); }, '', false, 'ownmap'); b.append(el('span', '地図で', 'long'), '光らせる'); b.setAttribute('aria-pressed', hl === z.clues[v] && !spot);
-    $('own').replaceChildren(t, b);
+    if (slim) { b.replaceChildren(el('span', '自分の条件 ▸ 光る', 'sm'), t.querySelector('strong')); own.replaceChildren(b); } else own.replaceChildren(t, b);
   }
   $('keys').replaceChildren(...Object.keys(SPOT).map(k => {
     const b = button('', () => { hl = null; const now = spot || [], next = now.includes(k) ? now.filter(x => x !== k) : [...now, k]; spot = next.length ? next : null; draw(); }, '', false, 'key' + Object.keys(SPOT).indexOf(k));
@@ -301,9 +303,10 @@ function draw() {
   $('veil').hidden = !veil;
   if (veil) $('veil').replaceChildren(el('h2', `${PN[p]}の人の番です`), el('p', '端末を渡してください。条件とメモは、ほかの人に見せないようにします。'),
     button(`${PN[p]}の人が画面を開く`, () => { g.viewer = p; say(guide()); save(); draw(); }, '', false, 'open'));
-  $('players').replaceChildren(...PC.slice(0, g.players).map((c, i) => { const d = el('span', '', 'pl' + (!g.done && i === p ? ' now' : '')), k = el('i'); k.style.background = c; d.append(k, name(i) + (g.online && i === v ? '（あなた）' : '') + (!g.done && i === p ? ' 手番' : '') + (g.online && human(i) && g.on && g.on[i] === false ? ' 切断中' : '')); return d; }));
+  $('players').replaceChildren(...PC.slice(0, g.players).map((c, i) => { const d = el('span', '', 'pl' + (!g.done && i === p ? ' now' : '')), k = el('i'); k.style.background = c; const nm = name(i); d.append(k, nm.replace('（CPU）', ''), ...(nm.includes('（CPU）') ? [el('span', '（CPU）', 'long')] : []), (g.online && i === v ? '（あなた）' : '') + (g.online && human(i) && g.on && g.on[i] === false ? ' 切断中' : '')); if (!g.done && i === p) d.append(el('span', ' 手番', 'long')); return d; }));
   if (g.online) { const [t, k] = status(); $('msg').textContent = t; $('msg').className = k; drawNet(); document.title = (myTurn() ? '● あなたの番 ' : '') + TITLE; }
   else { $('msg').textContent = veil ? (g.log[0] || '最初の準備をします。') : msg || guide(); $('msg').className = veil ? '' : tone; }
+  if (slim) $('msg').textContent = $('msg').textContent.split('\n').reduce((a, t) => a + (/[。！]$/.test(a) ? '' : '。') + t); // スマホでは行を分けずに続ける
   let s = '';
   const lit = litSet();
   if (lit) H.ALL.forEach(i => { if (!lit[i]) s += `<polygon points="${hex(i, 20)}" fill="#16352b" opacity=".66"/>`; });
@@ -602,7 +605,7 @@ function drawNet() {
     const acts = [button(net.role === 'host' ? '部屋を閉じる' : '部屋を出る', quitNet, '', false, 'quit')];
     if (net.role === 'host' && !g.done) g.on && g.on.forEach((on, p) => { if (!on && human(p)) acts.unshift(button(`${name(p)}をコンピューターに交代`, () => toCpu(p), 'main', false, 'cpu' + p)); });
     if (net.role === 'host') acts.push(button('招待リンク', () => share(), '', false, 'share'));
-    box.append(el('p', bad || (net.role === 'host' ? 'オンライン対戦中。このページは、終わるまで閉じないでください。' : 'オンライン対戦中'), bad ? 'bad' : 'sm'), row(acts));
+    box.append(el('p', bad || (net.role === 'host' ? '対戦中。終わるまで、このページを閉じないでください。' : 'オンライン対戦中'), bad ? 'bad' : 'sm'), row(acts));
     const helped = (g.help || []).map((v, p) => v && human(p) ? name(p) : '').filter(Boolean); if (helped.length) box.append(el('p', `メモの見直しあり：${helped.join('、')}`, 'sm'));
     if (g.done && net.role === 'host') { const ul = el('ul'); net.members.forEach((m, i) => { const li = el('li', m.name + ' '); li.append(helpButton(m, i)); ul.append(li); }); box.append(el('p', '次の対戦のハンデ', 'sm'), ul); }
   } else {
@@ -622,7 +625,7 @@ function helpButton(m, i) { // 部屋主だけに出す。ハンデとして、�
   const on = !!net.help[m.token], b = button(on ? '見直し：あり' : '見直し：なし', () => { if (on) delete net.help[m.token]; else net.help[m.token] = true; refresh(); keepNet(); }, 'kick', false, 'help' + i);
   b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${m.name}のメモの見直し：${on ? 'あり' : 'なし'}`); return b;
 }
-const HELP = '「見直し：あり」の人は、対戦中に「メモを見直す」で、外し忘れや外しすぎの数を確かめられます。慣れていない人へのハンデに使えます。';
+const HELP = '「見直し：あり」の人は、対戦中に「見直す」で、外し忘れや外しすぎの数を確かめられます。慣れていない人へのハンデに使えます。';
 function passLine() { const p = el('p', '合言葉：'), b = el('strong', net.opt.pass); b.id = 'passnow'; b.style.fontSize = '1.4em'; p.append(b); return p; }
 async function share() {
   const url = linkOf(); net.note = '';

@@ -50,11 +50,6 @@ button[aria-pressed=true]{background:var(--ink);color:#16352b}
 .sm{font-size:14px;color:var(--sub)}
 .box{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:14px}
 #review{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--deep);white-space:pre-line}#review:empty{display:none}#review.good{box-shadow:inset 0 0 0 2px #7fe0a3}#review.bad{box-shadow:inset 0 0 0 2px #ff9d8a}
-#list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-#list li{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:4px}
-#list button{text-align:left;font-size:14px;line-height:1.3;background:var(--bg)}
-#list .x{padding:0;background:none;border:0;display:grid;place-items:center}#list .x::before{content:"✓";width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1;background:#7fe0a3;color:#0b3a2a;border:2px solid #7fe0a3;transition:background .15s,transform .15s}#list .x.off::before{content:"";background:none;border-color:var(--line);transform:scale(.82)}
-#list .gone{text-decoration:line-through;color:var(--sub);opacity:.6}
 #log{margin:0;padding:0;list-style:none;max-height:260px;overflow:auto;font-size:14px}
 #log li{padding:5px 0;border-top:1px solid var(--line)}
 #veil{background:var(--acc);color:#20302f;border-radius:14px;padding:18px;text-align:center;margin-bottom:10px}
@@ -105,14 +100,20 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 .pl{border:0;border-bottom:4px solid transparent;border-radius:0;padding:2px 6px 3px 0;font-weight:500}.pl.now{border-color:var(--acc);box-shadow:none;font-weight:700}.pl i{border:1.5px solid var(--ink)}
 #msg{background:var(--panel)}#msg.good,#review.good{box-shadow:inset 0 0 0 2px var(--ok)}#msg.bad,#review.bad{box-shadow:inset 0 0 0 2px var(--bad)}#net .bad{color:var(--bad)}
 #wrap{background:var(--map)}#stage{background:var(--sky)}
-/* メモの一覧：条件とチェックを1枚にまとめ、スマホでも2列に並べる */
-#list{gap:5px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(126px,1fr))}#list li{grid-template-columns:minmax(0,1fr) 40px;gap:0;background:var(--card);border:1.5px solid var(--line);border-radius:12px}#list li.hit{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#list li.out{background:transparent;border-style:dashed}
-#list button{background:none;border:0;border-radius:11px;box-shadow:none;font-weight:500;font-size:13.5px;line-height:1.3;padding:4px 0 4px 9px}#list .x{padding:0}#list .x::before{width:26px;height:26px;font-size:15px}
+/* 推理メモの一覧。短い条件（森か山など）は3列、長い条件は2列。外した条件は取り消し線だけで示す */
+#list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;grid-template-columns:repeat(6,minmax(0,1fr))}#list li{grid-column:span 2;display:grid;background:var(--card);border:1.5px solid var(--line);border-radius:12px}#list li.long2{grid-column:span 3}#list li.head{grid-column:1/span 2}#list li.long2.head{grid-column:1/span 3}
+#list li.hit{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#list li.out{background:transparent;border-style:dashed}#list button{background:none;border:0;border-radius:11px;box-shadow:none;font-weight:500;font-size:13.5px;line-height:1.3;padding:4px 3px;text-align:center}#list .long2 button{padding:4px 8px}#list .gone{color:var(--sub);text-decoration:line-through;text-decoration-thickness:2px}#list .gone span{text-decoration:inherit}
+@media(min-width:600px) and (max-width:899px){body:not(.theater) #list{grid-template-columns:repeat(12,minmax(0,1fr))}}
+@media(min-width:1200px){body:not(.theater) #list{grid-template-columns:repeat(12,minmax(0,1fr))}body:not(.theater) #list li{grid-column:span 3}body:not(.theater) #list li.long2{grid-column:span 4}body:not(.theater) #list li.head{grid-column:1/span 3}body:not(.theater) #list li.long2.head{grid-column:1/span 4}}
+#pen{display:flex;gap:0;margin-left:auto}#notes #pen button{border-radius:12px 0 0 12px}#notes #pen button+button{border-radius:0 12px 12px 0;border-left:0}#notes .cnt{align-items:center}#notes .cnt p{margin:0}
+/* 質問・探索・✕のボタン。入るときはマスの名前と同じ段に並べる */
+#cell .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}#cell .top h2{margin:0}#cell .acts{display:flex;gap:6px;margin:0 0 2px;flex:1 1 var(--w,0)}#cell .acts[hidden]{display:none}
+#cell .acts:has(:nth-child(5)){gap:4px}#cell .acts:has(:nth-child(5)) button{font-size:13px;padding-inline:0}#cell .acts button{word-break:keep-all;flex:1 1 0;min-height:44px;padding:3px 2px;border-radius:12px;font-size:14px;line-height:1.2}#cell .acts button:not(:disabled){box-shadow:0 3px 0 var(--shade)}#cell .top.one .acts button{font-size:15px}#cell .top+p{margin-top:8px}
 #keysay.on{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:700;margin-bottom:4px}#keysay button{pointer-events:auto;padding:4px 12px;font-size:14px}
-#notes .row{margin-top:6px;gap:6px}#notes .row button{padding:4px 11px;font-size:14px}#list .x::before{box-sizing:border-box}#list .x::before{background:var(--ok);border-color:var(--ok);color:#fff}#list .gone{opacity:1}#list button[aria-pressed=true]{background:none;color:var(--ink)}
+#notes .row{margin-top:6px;gap:6px}#notes .nt{margin:0;align-items:center}#notes .nt h2{margin:0 6px 0 0}#logs{border-top:0}#logs:not([open]){padding-block:2px}#notes .row button{padding:4px 11px;font-size:14px}#list button[aria-pressed=true]{background:none;color:var(--ink)}
 #veil{background:#ffcf33;color:#16352b}#veil button{background:#16352b;color:#fff}#end{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}#end .sm{color:var(--sub)}.bar b{background:var(--ok)}
 .theater #legend,.theater #legend .sm{color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
-@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{display:contents}body:not(.theater) :is(#keys,#keysay){order:3}body:not(.theater) #legp{order:5}body:not(.theater) #own{order:3;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
+@media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{display:contents}body:not(.theater) :is(#keys,#keysay){order:3}body:not(.theater) #legp{display:none}body:not(.theater) #own{order:3;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
 /* 右上の図鑑と設定 */
 header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:10px}header h1{margin:5px 0 0}header nav{display:flex;gap:8px;flex:none}header nav button{padding:6px 12px}.theater header{justify-content:flex-end}.theater header h1{display:none}
 dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:min(88vh,900px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 12px 48px #16352b66}dialog::backdrop{background:#16352b99}
@@ -129,9 +130,11 @@ body:not(.theater) #setup label{grid-column:span 3}body:not(.theater) #setup sel
 body:not(.theater) #setup:not(.open) :is(label,#new){display:none}body:not(.theater) #setup:not(.open) #new{display:none}
 body:not(.theater) :is(#players,#msg,#bar){margin:0}
 /* 上から、自分の条件・地図（右上に拡大）・凡例・マスの説明の順。凡例は2段に収める */
-body:not(.theater) #own{padding:5px 6px 5px 14px;flex-wrap:nowrap;line-height:1.35;font-size:14px}body:not(.theater) #own strong{font-size:17px}body:not(.theater) #msg{padding:8px 14px;font-size:15px;line-height:1.5}body:not(.theater) #cams{display:contents}body:not(.theater) #cams button{padding:4px 9px;font-size:14px}body:not(.theater) #own>span{flex:1}body:not(.theater) :is(#own,#keys) .long{display:none}body:not(.theater) #own button{padding:4px 12px}
-body:not(.theater) #zoom{margin-left:auto}body:not(.theater) #zoom:not([hidden])~#theater{margin-left:0}body:not(.theater) #cell{min-height:0}
-body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0}}@media(max-width:359px){h1 small{display:none}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
+body:not(.theater) #own{order:0;flex:1 1 118px;min-width:0;padding:0;border-radius:12px;font-size:14px;display:flex}body:not(.theater) #own:not(:has(button)){padding:6px 10px}
+body:not(.theater) #own button{flex:1;text-align:left;padding:3px 10px;min-height:44px;border-radius:12px;background:var(--ink);color:var(--bg);border-color:var(--ink);line-height:1.25}body:not(.theater) #own button .sm{display:block;font-size:11px;color:inherit;font-weight:400;margin:0}body:not(.theater) #own button strong{font-size:15px;line-height:1.25}body:not(.theater) #own button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+body:not(.theater) #players{gap:0 10px}body:not(.theater) .pl{font-size:13px;gap:4px;padding-right:0}body:not(.theater) .pl i{width:14px;height:14px}body.online:not(.theater) #net:not(:has(h2)){display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 10px;margin-bottom:8px}body.online:not(.theater) #net:not(:has(h2)) p{margin:0;flex:1 1 90px;font-size:13px;line-height:1.35}body.online:not(.theater) #net:not(:has(h2)) .row{margin:0}body.online:not(.theater) #net:not(:has(h2)) button{padding:4px 10px;font-size:13px}body:not(.theater) :is(#players,#notes) .long{display:none}body:not(.theater) #msg{white-space:normal}body:not(.theater) #keysay:not(.on){display:none}body:not(.theater) .box{padding:10px 12px}body:not(.theater) #msg{padding:8px 14px;font-size:15px;line-height:1.5}body:not(.theater) #cams:not([hidden]){display:contents}body:not(.theater) #bar{position:relative}body:not(.theater) #cams button:not([data-v=top]){position:absolute;z-index:3;top:calc(100% + 18px);width:44px;height:44px}body:not(.theater) #cams [data-v=out]{right:-8px}body:not(.theater) #cams [data-v=in]{right:42px}body:not(.theater) #cams [data-v=right]{right:92px}body:not(.theater) #cams [data-v=left]{right:142px}body:not(.theater) #cams button{padding:4px 9px;font-size:14px}body:not(.theater) #own>span{flex:1}body:not(.theater) :is(#own,#keys) .long{display:none}body:not(.theater) #own button{padding:4px 12px}
+body:not(.theater) #zoom{margin-left:auto;padding-inline:12px}body:not(.theater) #zoom:not([hidden])~#theater{margin-left:0}body:not(.theater) #cell{min-height:0}
+body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0}}@media(max-width:359px){h1 small{display:none}#cell .acts:has(:nth-child(5)){flex-wrap:wrap}#cell .acts:has(:nth-child(5)) button{flex-basis:30%}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
 /* 棋譜 */
 #repbox{width:min(1120px,calc(100vw - 20px));max-height:min(94vh,1000px)}#rmap{display:block;width:100%;height:auto;border-radius:12px;background:var(--map)}.rgrid{display:grid;gap:12px;margin:12px 0}@media(min-width:820px){.rgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}}
 .pick2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pick2 button{padding:4px 12px;font-size:14px}.pick2 i,.sumup i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1.5px solid #16352b;margin-right:6px;vertical-align:-2px;flex:none}
@@ -168,8 +171,8 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <section class="map">
 <div id="bar" role="group" aria-label="地図の見え方">
 <button id="v3" type="button">3D</button><button id="v2" type="button">2D</button>
-<span id="cams"><button type="button" data-v="top">真上</button><button type="button" data-v="slant">ななめ</button><button type="button" data-v="low">低い視点</button><button type="button" data-v="left" aria-label="左に回す">⟲</button><button type="button" data-v="right" aria-label="右に回す">⟳</button><button type="button" data-v="in" aria-label="近づく">＋</button><button type="button" data-v="out" aria-label="離れる">－</button></span>
-<button id="zoom" type="button" hidden>地図を拡大</button>
+<span id="cams"><button type="button" data-v="top">真上</button><button type="button" data-v="left" aria-label="左に回す">⟲</button><button type="button" data-v="right" aria-label="右に回す">⟳</button><button type="button" data-v="in" aria-label="近づく">＋</button><button type="button" data-v="out" aria-label="離れる">－</button></span>
+<button id="zoom" type="button" hidden aria-label="地図の拡大">拡大</button>
 <button id="menu" type="button" hidden>対戦の設定</button><button id="theater" type="button">大画面モード</button>
 </div>
 <div id="stage" hidden><p id="load">3Dの地図を準備しています…</p></div>
@@ -179,8 +182,8 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <section class="act"><div id="cell" aria-live="polite"></div></section>
 <section class="side">
 <div class="box" id="notes"></div>
-<div class="box"><h2>これまでの動き</h2><ol id="log"></ol></div>
-<details><summary>遊び方</summary><ol>
+<details id="logs" class="box" open><summary>これまでの動き</summary><ol id="log"></ol></details>
+<details><summary>遊び方</summary><p>丸い駒＝○、四角い駒＝✕、水色の縁＝前の手番から増えた駒。地図の下の森や塔などを押すと、その場所が光ります。違う種類をいくつか選ぶと、重なる所だけが光ります。</p><ol>
 <li>地図のどこか1マスに、モンスターがいます。全員が居場所の条件を1つずつ、秘密で持っています。同じ条件の人はいません。</li>
 <li>全員の条件に合うマスは、108マスのうち1つだけです。始める前にプログラムが全マスを数えて確かめています。</li>
 <li>最初に、全員が「自分の条件に合わないマス」へ✕を2つ置きます。</li>
@@ -200,7 +203,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <dialog id="setbox" aria-labelledby="seth"><div class="dh"><h2 id="seth">設定</h2><button type="button" data-close>閉じる</button></div><div class="db">
 <h3>見た目</h3>
 <fieldset><legend>画面の色</legend><div class="pick" data-set="theme"></div></fieldset>
-<fieldset><legend>文字とボタンの大きさ</legend><div class="pick" data-set="size"></div><p class="sm">地図の大きさは変わりません。2Dの地図は「地図を拡大」で大きくできます。</p></fieldset>
+<fieldset><legend>文字とボタンの大きさ</legend><div class="pick" data-set="size"></div><p class="sm">地図の大きさは変わりません。2Dの地図は「拡大」で大きくできます。</p></fieldset>
 <fieldset><legend>文字の書体</legend><div class="pick" data-set="font"></div><p class="sm">端末に入っていない書体は、標準の文字になります。</p></fieldset>
 <fieldset><legend>画面の動き</legend><div class="pick" data-set="motion"></div><p class="sm">「少なめ」にすると、光の点滅や3Dの波の動きを止めます。</p></fieldset>
 <h3>遊び方</h3>
@@ -211,10 +214,10 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=b101edc14c"></script>
-<script src="hunt-monsters.js?v=b101edc14c"></script>
-<script src="hunt-net.js?v=b101edc14c"></script>
-<script src="hunt-replay.js?v=b101edc14c"></script>
-<script src="hunt-app.js?v=b101edc14c"></script>
+<script src="hunt-logic.js?v=2bb48f7e41"></script>
+<script src="hunt-monsters.js?v=2bb48f7e41"></script>
+<script src="hunt-net.js?v=2bb48f7e41"></script>
+<script src="hunt-replay.js?v=2bb48f7e41"></script>
+<script src="hunt-app.js?v=2bb48f7e41"></script>
 </body>
 </html>

@@ -385,7 +385,7 @@ gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.6,.1)))*vec3(.25,.32,.35
       }
 
       // ---- カメラ ----
-      const V = { yaw: 0, tilt: 52, zoom: .93, x: 0, z: .4 }, goal = Object.assign({}, V), PRE = { top: [0, 89.5, 1], slant: [0, 52, .93], low: [-28, 24, .62] };
+      const V = { yaw: 0, tilt: 52, zoom: .93, x: 0, z: .4 }, goal = Object.assign({}, V), PRE = { top: [0, 89.5, 1], slant: [0, 52, .93] };
       let padT = 0, padB = 0, free = 1;
       function place() {
         const t = V.tilt * Math.PI / 180, y = V.yaw * Math.PI / 180, f = Math.tan(cam.fov * Math.PI / 360), hh = 8.5 * Math.sin(t) + 1.2 * Math.cos(t) + .3;
@@ -440,7 +440,7 @@ gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.6,.1)))*vec3(.25,.32,.35
           if (target !== null && !boss) { boss = quarry(monster); const x = X(target), z = Z(target); boss.userData = { t: 0, h: Math.max(LEVEL, hgt(x, z)) }; boss.position.set(x, -2, z); boss.scale.setScalar(1.25); scene.add(boss); Object.assign(goal, { x, z, zoom: .42, tilt: 38 }); limit(); }
           if (target === null && boss) { scene.remove(boss); boss = null; this.view('slant'); }
         },
-        view(n) { if (PRE[n]) { const [y, t, z] = PRE[n]; V.yaw = ((V.yaw + 180) % 360 + 360) % 360 - 180; Object.assign(goal, { yaw: y, tilt: t, zoom: z, x: 0, z: n === 'low' ? 1.5 : .4 }); } else if (n === 'left' || n === 'right') goal.yaw += n === 'left' ? 30 : -30; else { goal.zoom *= n === 'in' ? .8 : 1.25; limit(); } },
+        view(n) { if (n === 'top' && goal.tilt > 85) n = 'slant'; /* 真上をもう一度押すと、ななめに戻る */ if (PRE[n]) { const [y, t, z] = PRE[n]; V.yaw = ((V.yaw + 180) % 360 + 360) % 360 - 180; Object.assign(goal, { yaw: y, tilt: t, zoom: z, x: 0, z: .4 }); } else if (n === 'left' || n === 'right') goal.yaw += n === 'left' ? 30 : -30; else { goal.zoom *= n === 'in' ? .8 : 1.25; limit(); } },
         project(c) { Object.assign(V, goal); place(); v3.set(X(c), Math.max(LEVEL, hgt(X(c), Z(c))), Z(c)).project(cam); return [(v3.x + 1) / 2 * cv.clientWidth, (1 - v3.y) / 2 * cv.clientHeight]; },
         active(v) { if (v === on) return; on = v; cancelAnimationFrame(raf); if (v) { size(); last = performance.now(); frames = 0; raf = requestAnimationFrame(frame); } }
       };
