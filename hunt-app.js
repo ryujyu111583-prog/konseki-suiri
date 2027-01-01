@@ -26,6 +26,14 @@ const LINE = { 角獣: { band: '#fff', line: '#e0140f' }, 翼獣: { band: '#0b14
 const corner = (i, k, r) => [cx(i) + r * Math.cos(k * Math.PI / 3), cy(i) + r * Math.sin(k * Math.PI / 3)];
 const hex = (i, r) => [0, 1, 2, 3, 4, 5].map(k => corner(i, k, r).map(v => v.toFixed(1)).join()).join(' ');
 
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存なし */ } return null; };
+// 設定。知らない値は既定に戻す
+const SK = 'trace_hunt_set', SPEED = { slow: 2600, mid: 1300, fast: 450 };
+// 1つ目が既定。[保存する値, 表示]
+const OPT = { theme: [['light', '明るい'], ['dark', '暗い'], ['auto', '端末に合わせる']], size: [['0', '標準'], ['1', '大きい'], ['2', '特大']], font: [['std', '標準'], ['fm', '丸い文字'], ['fs', '明朝']], motion: [['auto', '端末に合わせる'], ['calm', '少なめ']],
+  speed: [['mid', 'ふつう'], ['slow', 'ゆっくり'], ['fast', '速い']], sure: [['no', '確かめない'], ['yes', '確かめる']], sound: [['off', 'なし'], ['on', 'あり']] };
+const set = {}; { const s = store(SK) || {}; for (const k in OPT) set[k] = OPT[k].some(o => o[0] === s[k]) ? s[k] : OPT[k][0][0]; }
+let sure = null; // 探索を確かめている手番とマス
 let z, g, sel = null, hl = null, spot = null, review = null, tab = null, msg = '', tone = '', timer = null, big = false;
 let net = null, net0 = null, busy = false; // オンライン対戦の状態、部屋に入る前の画面、送信中か
 const save = () => { if (g.online) { keepNet(); return; } try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) { /* 保存なしで遊ぶ */ } };
@@ -51,7 +59,7 @@ function step() {
   clearTimeout(timer);
   const p = cur();
   if (!g.done) {
-    if (!human(p)) timer = setTimeout(cpu, g.phase === 'setup' ? 250 : 1300);
+    if (!human(p)) timer = setTimeout(cpu, g.phase === 'setup' ? 250 : SPEED[set.speed]);
     else if (g.phase !== 'act' && !H.cubeSpots(z, g.marks, p).length) { next(); return; }
   }
   save(); cast(); draw();
@@ -74,13 +82,19 @@ function doAsk(p, target, c) {
   log(`${name(p)}が${name(target)}に${H.cellName(c)}を質問 → ${ox(yes)}`);
   return yes;
 }
-const addBook = id => { if (!book().includes(id)) try { localStorage.setItem(BOOK, JSON.stringify([...book(), id])); } catch (e) { /* 保存できなくても遊べる */ } };
+// 図鑑に載せ、見つけた回数と初めての日も残す。key は対戦の番号で、読み込み直しても二重に数えないため
+function addBook(id, key) {
+  const had = book().includes(id), r = records(), x = r[id] || { n: had ? 1 : 0 };
+  if (r.last === key) return;
+  const d = new Date(); if (!had) x.first = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  x.n++; r[id] = x; r.last = key; if (!had) store(BOOK, [...book(), id]); store(REC, r);
+}
 function doSearch(p, c) {
   const r = H.search(z, g.marks, p, c);
   log(`${name(p)}が${H.cellName(c)}を探索 → ${r.replies.map(x => PN[x.p] + ox(x.yes)).join(' ')}`);
   if (r.win) {
     const m = Monsters.pick(z); g.done = true; g.winner = p; say(`${name(p)}が${H.cellName(c)}で${m.name}を見つけました！`, 'good');
-    if (g.online ? p === g.viewer : human(p)) addBook(m.id);
+    if (g.online ? p === g.viewer : human(p)) addBook(m.id, g.seed);
   }
   return r;
 }
@@ -177,7 +191,8 @@ function drawCell() {
     if (g.phase === 'act') {
       for (let k = 1; k < g.players; k++) { const p = (me + k) % g.players; const b = button(`${PN[p]}に質問`, () => act('ask', p), 'ask', !H.canAsk(g.marks, p, c), 'ask' + p); b.style.setProperty('--c', AC[p]); acts.append(b); }
       const no = H.blocked(g.marks, c), fit = H.fits(z, me, c);
-      acts.append(button('ここを探索', () => act('search'), 'main', no || !fit, 'search'));
+      const at = `${g.no || g.seed}-${g.turn}-${c}`, ask2 = set.sure === 'yes' && !no && fit;
+      acts.append(button(ask2 && sure === at ? 'もう一度押すと探索' : 'ここを探索', () => { if (ask2 && sure !== at) { sure = at; draw(); return; } sure = null; act('search'); }, 'main', no || !fit, 'search'));
       if (no) box.append(el('p', '✕があるので、ここは答えではありません。', 'sm'));
       else if (!fit) box.append(el('p', 'あなたの条件に合わないマスなので、探索はできません。', 'sm'));
     } else {
@@ -234,13 +249,14 @@ function drawNotes() {
 // 見つけたモンスターの紹介と図鑑（人間が勝ったときだけ図鑑に載る）
 const BOOK = 'trace_hunt_book';
 const book = () => { try { const b = JSON.parse(localStorage.getItem(BOOK)); return Array.isArray(b) ? b : []; } catch (e) { return []; } };
+const REC = 'trace_hunt_found', records = () => { const r = store(REC); return r && typeof r === 'object' && !Array.isArray(r) ? r : {}; };
 const portrait = (m, cls = '') => `<svg class="${cls}" viewBox="-21 -21 42 42" aria-hidden="true"><circle r="20.5" fill="${TC[m.at]}"/><circle r="20.5" fill="#fff" opacity=".2"/>${m.art}</svg>`;
 function monsterCard() {
   const m = Monsters.pick(z), got = book(), box = el('div', '', 'found'), t = el('div'), row2 = el('div', '', 'book');
   box.innerHTML = portrait(m); t.append(el('b', m.name), el('p', m.text)); box.append(t);
   row2.append(el('span', `図鑑 ${Monsters.LIST.filter(x => got.includes(x.id)).length}/${Monsters.LIST.length}`));
   Monsters.LIST.forEach(x => { const s = el('span', '', got.includes(x.id) ? '' : 'no'); s.innerHTML = portrait(x); s.title = got.includes(x.id) ? x.name : `まだ見つけていない（${x.at}）`; s.setAttribute('role', 'img'); s.setAttribute('aria-label', s.title); row2.append(s); });
-  const d = el('div'); d.append(box, row2); if (g.online ? g.winner !== g.viewer : g.winner >= g.humans) d.append(el('p', '自分で見つけると、図鑑に載ります。', 'sm')); return d;
+  const d = el('div'); d.append(box, row2, button('図鑑を見る', openBook, '', false, 'seebook')); if (g.online ? g.winner !== g.viewer : g.winner >= g.humans) d.append(el('p', '自分で見つけると、図鑑に載ります。', 'sm')); return d;
 }
 function drawEnd() {
   const box = $('end'); box.hidden = !g.done;
@@ -283,7 +299,7 @@ function draw() {
   g.marks.forEach((m, i) => { s += mark(m, i >= g.seen && g.turn >= g.players * 2 && !g.done); });
   if (sel !== null) s += `<polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="7" class="glow"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#fff" stroke-width="5.4"/><polygon points="${hex(sel, 18.5)}" fill="none" stroke="#ff1fb4" stroke-width="3"/>`;
   $('over').innerHTML = s;
-  drawCell(); drawNotes(); drawEnd(); sync3();
+  drawCell(); drawNotes(); drawEnd(); sync3(); listen();
   $('log').replaceChildren(...(g.log.length ? g.log.map(t => el('li', t)) : [el('li', 'まだありません')]));
   if (id && $(id)) $(id).focus({ preventScroll: true });
 }
@@ -301,6 +317,58 @@ const keys = e => {
   if (n >= 0 && n < H.N && (Math.abs(d) > 1 || sel === null || H.row(n) === H.row(sel))) { sel = n; draw(); }
 };
 $('map').addEventListener('keydown', keys);
+
+// ---- 図鑑と設定 ----
+function openBook() {
+  const got = book(), rec = records(), box = $('bookin'), ul = el('ul'), all = Monsters.LIST, n = all.filter(m => got.includes(m.id)).length, bar = el('div', '', 'prog'), i = el('i');
+  ul.id = 'cards'; i.style.width = n / all.length * 100 + '%'; bar.append(i);
+  all.forEach(m => {
+    const on = got.includes(m.id), li = el('li', '', on ? '' : 'no'), t = el('div'), r = rec[m.id]; li.innerHTML = portrait(m);
+    t.append(el('b', on ? m.name : '？？？'), el('p', `すみか：${m.at}`, 'sm'), el('p', on ? m.text : 'まだ見つけていません。'));
+    if (on) t.append(el('p', `見つけた回数：${r ? r.n : 1}回${r && r.first ? `（初めて：${r.first}）` : ''}`, 'sm'));
+    li.append(t); ul.append(li);
+  });
+  box.replaceChildren(el('p', `${all.length}種類のうち${n}種類を見つけました`), bar, el('p', n === all.length ? '全種類を見つけました！' : '対戦で、誰より先に自分で居場所を当てると載ります。', 'sm'), ul);
+  $('bookbox').showModal(); $('bookbox').scrollTop = 0;
+}
+const night = matchMedia('(prefers-color-scheme: dark)'); night.addEventListener('change', () => applySet());
+const isCalm = () => set.motion === 'calm' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applySet() {
+  document.body.classList.toggle('t1', set.size === '1'); document.body.classList.toggle('t2', set.size === '2'); document.body.classList.toggle('calm', isCalm());
+  document.body.classList.toggle('fm', set.font === 'fm'); document.body.classList.toggle('fs', set.font === 'fs');
+  const dark = set.theme === 'dark' || (set.theme === 'auto' && night.matches); document.documentElement.classList.toggle('dark', dark);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0f1e19' : '#ffffff';
+  if (view3) { view3.calm(isCalm()); pads(); }
+}
+function wipe(ask) { // 確認してから消す（確認の小窓を出せない場所でも使えるよう、画面の中で聞く）
+  const n = book().length, box = $('wipe');
+  if (!ask) { box.replaceChildren(button(n ? '図鑑の記録を消す' : '記録はまだありません', () => { wipe(true); $('wipeno').focus(); }, '', !n, 'wipego')); return; }
+  box.replaceChildren(el('p', `見つけた${n}種類の記録を全部消します。元には戻せません。`), row([button('消さない', () => { wipe(); $('wipego').focus(); }, 'main', false, 'wipeno'), button('全部消す', () => { store(BOOK, null); store(REC, null); wipe(); if (g) draw(); }, '', false, 'wipeyes')]));
+}
+document.querySelectorAll('[data-set]').forEach(box => { const k = box.dataset.set; OPT[k].forEach(([v, t]) => {
+  const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'set-' + k; i.value = v; i.id = `set-${k}-${v}`; i.checked = set[k] === v;
+  i.onchange = () => { set[k] = v; store(SK, set); applySet(); if (k === 'sound') beep('yes'); if (k === 'sure' && g) { sure = null; draw(); } }; l.append(i, el('span', t)); box.append(l); }); });
+$('reset').onclick = () => { for (const k in OPT) { set[k] = OPT[k][0][0]; $(`set-${k}-${set[k]}`).checked = true; } store(SK, null); applySet(); sure = null; if (g) draw(); };
+// 効果音。音のファイルは使わず、その場で作る
+let audio = null, heard = null;
+const TUNE = { yes: [[660, 0], [880, .09]], no: [[300, 0], [220, .1]], turn: [[520, 0]], win: [[523, 0], [659, .13], [784, .26], [1047, .39]], lose: [[392, 0], [330, .18], [262, .36]] };
+function beep(kind) {
+  if (set.sound !== 'on') return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+    TUNE[kind].forEach(([hz, at]) => { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + at; o.type = 'triangle'; o.frequency.value = hz; v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.16, t + .015); v.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .24); });
+  } catch (e) { /* 音が出せなくても遊べる */ }
+}
+addEventListener('pointerdown', () => { if (set.sound === 'on' && audio && audio.state === 'suspended') audio.resume(); else if (set.sound === 'on' && !audio) beep('turn'); });
+function listen() { // 前に描いたときから変わったことを音で知らせる
+  const now = { z, n: g.marks.length, done: g.done, mine: myTurn(), turn: g.turn }, was = heard; heard = now;
+  if (!was || was.z !== z) return;
+  if (now.done && !was.done) beep((g.online ? g.winner === g.viewer : human(g.winner)) ? 'win' : 'lose');
+  else if (now.n > was.n) beep(g.marks[now.n - 1].yes ? 'yes' : 'no');
+  else if (now.mine && (!was.mine || was.turn !== now.turn)) beep('turn');
+}
+$('openbook').onclick = openBook; $('openset').onclick = () => { wipe(); $('setbox').showModal(); };
+document.querySelectorAll('dialog').forEach(d => { d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }; });
 
 // ---- 見え方：3D／2D と大画面モード ----
 const VK = 'trace_hunt_view';
@@ -327,7 +395,7 @@ async function show(is3, keep) {
       await new Promise(r => setTimeout(r, 30));
       view3 = window.Hunt3D.create($('stage'), c => { sel = c; draw(); });
       view3.canvas.addEventListener('keydown', keys); $('stage').view3 = view3;
-      sync3(); $('load').hidden = true; view3.active(want3); pads();
+      view3.calm(isCalm()); sync3(); $('load').hidden = true; view3.active(want3); pads();
     } catch (e) { console.warn(e); view3 = null; show(false); say('この端末では3Dの地図を表示できないので、2Dで続けます。'); }
     loading = false;
   }
@@ -362,7 +430,6 @@ $('new').onclick = fresh;
 // ---- オンライン対戦 ----
 // 進行役の端末だけが問題の全体を持つ。友達には、地図・駒・本人の条件だけを送り、答えは決着してから送る。
 const NK = 'trace_hunt_net', TITLE = document.title;
-const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 保存なし */ } return null; };
 const nick = v => String(v || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e<>]/g, '').trim().slice(0, 8);
 // 合言葉：全角と半角、大文字と小文字、カタカナとひらがな、空白の違いは同じとみなす
 const passOf = v => String(v || '').slice(0, 60).normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[\s\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').slice(0, 20);
@@ -480,7 +547,7 @@ function guestMsg(m) {
   const ended = !!m.done && !(same && was.done), turned = same && was.phase !== m.phase;
   Object.assign(g, { online: true, no: num(m.no), viewer: me, players: num(m.players), humans: num(m.humans), adv: !!m.adv, names: m.names.map(nick), help: m.names.map((n, i) => Array.isArray(m.help) && m.help[i] === true), cpu: m.cpu.map(Boolean), on: m.on.map(Boolean), marks, turn: num(m.turn), phase: ['setup', 'cube'].includes(m.phase) ? m.phase : 'act', log: m.log.map(t => String(t).slice(0, 120)), done: !!m.done, winner: num(m.winner) });
   busy = false; net.note = ''; if (turned && g.phase === 'cube' && cur() === me) sel = null;
-  if (ended) { const full = H.makePuzzle(num(m.seed), g.players, g.adv, m.key); Object.assign(z, { seed: full.seed, clues: full.clues, target: full.target }); if (g.winner === me) addBook(Monsters.pick(z).id); finish(); }
+  if (ended) { const full = H.makePuzzle(num(m.seed), g.players, g.adv, m.key); Object.assign(z, { seed: full.seed, clues: full.clues, target: full.target }); if (g.winner === me) addBook(Monsters.pick(z).id, num(m.seed)); finish(); }
   else { keepNet(); draw(); }
   if (!same) show(want3);
 }
@@ -558,6 +625,7 @@ function resumeNet() {
   return true;
 }
 
+applySet();
 if (!resumeNet()) {
 let old = null;
 try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* 新しく始める */ }

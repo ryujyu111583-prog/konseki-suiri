@@ -171,7 +171,7 @@ mvPosition=modelViewMatrix*mvPosition;vec3 ov=normalize(normalMatrix*on);ov.z*=.
       scene.add(new T.HemisphereLight(col('#dff2ff'), col('#7a6a4c'), .62));
       const sun = new T.DirectionalLight(col('#fff0d0'), 1.05); sun.position.set(-9, 15, 7); sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 40 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
-      const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       let world = null, hgt = null, beasts = [], tokens = new T.Group(), ring = null, boss = null, known = 0, on = false, raf = 0, last = 0, slow = 0, frames = 0;
       scene.add(tokens);
 
@@ -431,6 +431,7 @@ gl_FragColor.rgb=mix(vec3(dot(gl_FragColor.rgb,vec3(.3,.6,.1)))*vec3(.25,.32,.35
       }
       size();
       return {
+        calm: v => { calm = v; },
         canvas: cv, build, info: ren.info,
         pad(t, b) { padT = t; padB = b; size(); },
         update({ marks, fresh, sel, lit, target, map, monster }) {
