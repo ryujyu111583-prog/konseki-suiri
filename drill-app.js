@@ -1,3 +1,4 @@
+if (window.top !== window.self) { document.documentElement.textContent = 'このページは、直接開いてください。'; throw new Error('枠の中では動きません'); }
 const D = window.Drill, $ = id => document.getElementById(id), KEY = 'faehrte_drill', PC = ['#ffd21f', '#ff5a4a', '#3d9bff'];
 const TC = window.HuntIcons.TC; let style = ''; try { style = (JSON.parse(localStorage.getItem('trace_hunt_set')) || {}).icon; } catch (e) { /* 設定がなければ最初の画風 */ } // 絵は本編の設定に合わせる
 const art = (k, c) => window.HuntIcons.art(style, k, c);

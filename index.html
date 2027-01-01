@@ -117,6 +117,7 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;margin-bottom:10px}header h1{margin:5px 0 0}header nav{display:flex;gap:8px;flex:none}header nav button{padding:6px 12px}.theater header{justify-content:flex-end}.theater header h1{display:none}
 dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:min(88vh,900px);padding:0;border:0;border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 12px 48px #16352b66}dialog::backdrop{background:#16352b99}
 .dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);padding:12px 16px;border-bottom:1.5px solid var(--line)}.dh h2{font-size:22px;margin:0}.db{padding:14px 16px 20px}
+#tabs{margin:0 0 12px}#tabs .on{background:var(--ink);color:var(--bg)}.sums{display:flex;flex-wrap:wrap;gap:8px;margin:0}.sums div{flex:1 1 auto;background:var(--panel);border-radius:12px;padding:8px 10px}.sums dt{font-size:12.5px;white-space:nowrap;color:var(--sub)}.sums dd{margin:0;font-weight:700;font-size:1.1em}.games{list-style:none;margin:12px 0;padding:0}.games li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.games p{margin:0}.wl{border:1.5px solid var(--line);border-radius:8px;text-align:center;font-size:13px;font-weight:700;padding:3px 0}.w1{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pt{font-weight:700}#bookin h3{margin:18px 0 4px}#bookin :is(.link,textarea){width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);margin:8px 0}#moved:empty,#recerr:empty{display:none}#moved{font-weight:700;margin:0 0 10px}#incoming h3{margin-top:0}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;list-style:none;margin:12px 0 0;padding:0}#cards li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border-radius:14px;padding:10px}#cards svg{display:block;width:84px;height:84px}#cards b{font-size:1.15em}#cards .no{color:var(--sub)}#cards .no svg{filter:brightness(0);opacity:.2}.dark #cards .no svg,.dark .book .no svg{filter:brightness(0) invert(1)}#cards .no svg>circle:nth-of-type(-n+2){display:none}
 .prog{height:12px;border-radius:6px;background:var(--deep);overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--ok)}
 fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}.pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{position:relative;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.pick span{display:block;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:14px;font-weight:700;background:var(--card)}.pick input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}fieldset .sm{margin-top:6px}
@@ -154,7 +155,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 </head>
 <body>
 <main>
-<header><h1><span lang="de">FÄHRTE</span> <small>フェーアテ</small></h1><nav aria-label="図鑑と設定"><button id="openbook" type="button">図鑑</button><button id="openset" type="button">設定</button></nav></header>
+<header><h1><span lang="de">FÄHRTE</span> <small>フェーアテ</small></h1><nav aria-label="記録と設定"><button id="openbook" type="button">記録</button><button id="openset" type="button">設定</button></nav></header>
 <div id="setup">
 <button id="fold" type="button" aria-expanded="false" aria-controls="setup">新しい対戦</button>
 <label for="s-players">参加人数<select id="s-players"><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select></label>
@@ -204,7 +205,7 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 </section>
 </div>
 </main>
-<dialog id="bookbox" aria-labelledby="bookh"><div class="dh"><h2 id="bookh">モンスター図鑑</h2><button type="button" data-close>閉じる</button></div><div class="db" id="bookin"></div></dialog>
+<dialog id="bookbox" aria-labelledby="bookh"><div class="dh"><h2 id="bookh">記録</h2><button type="button" data-close>閉じる</button></div><div class="db"><div id="tabs" class="pick2" role="group" aria-label="記録の種類"></div><div id="bookin"></div></div></dialog>
 <dialog id="repbox" aria-labelledby="reph"><div class="dh"><h2 id="reph">振り返り</h2><button type="button" data-close>閉じる</button></div><div class="db" id="repin"></div></dialog>
 <dialog id="setbox" aria-labelledby="seth"><div class="dh"><h2 id="seth">設定</h2><button type="button" data-close>閉じる</button></div><div class="db">
 <h3>見た目</h3>
@@ -218,14 +219,15 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>探索の前に確かめる</legend><div class="pick" data-set="sure"></div><p class="sm">「確かめる」にすると、2回押したときだけ探索します。押し間違いを防げます。</p></fieldset>
 <fieldset><legend>効果音</legend><div class="pick" data-set="sound"></div><p class="sm">駒が置かれたとき、自分の番、決着のときに鳴ります。</p></fieldset>
 <h3>記録</h3>
-<fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
+<fieldset><legend>図鑑・対戦の結果・手の質</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=33b26a928f"></script>
-<script src="hunt-icons.js?v=33b26a928f"></script>
-<script src="hunt-monsters.js?v=33b26a928f"></script>
-<script src="hunt-net.js?v=33b26a928f"></script>
-<script src="hunt-replay.js?v=33b26a928f"></script>
-<script src="hunt-app.js?v=33b26a928f"></script>
+<script src="hunt-logic.js?v=ae10351f7b"></script>
+<script src="hunt-icons.js?v=ae10351f7b"></script>
+<script src="hunt-monsters.js?v=ae10351f7b"></script>
+<script src="hunt-net.js?v=ae10351f7b"></script>
+<script src="hunt-replay.js?v=ae10351f7b"></script>
+<script src="hunt-record.js?v=ae10351f7b"></script>
+<script src="hunt-app.js?v=ae10351f7b"></script>
 </body>
 </html>

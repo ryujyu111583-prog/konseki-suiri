@@ -1,5 +1,6 @@
+if (window.top !== window.self) { document.documentElement.textContent = 'このページは、直接開いてください。'; throw new Error('枠の中では動きません'); }
 {
-const VER = '?v=33b26a928f'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=ae10351f7b'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const Icons = window.HuntIcons, TC = Icons.TC;
@@ -126,7 +127,7 @@ function play(p, kind, target, c) {
   if (!H.cubeSpots(z, g.marks, p).length) { next(); return; }
   say(`${g.log[0]}\n${guide()}`, 'bad'); step();
 }
-function finish() { hl = spot = null; sel = z.target; save(); cast(); draw(); $('end').focus({ preventScroll: true }); $('end').scrollIntoView({ block: 'start' }); }
+function finish() { hl = spot = null; sel = z.target; save(); keepGame(); cast(); draw(); $('end').focus({ preventScroll: true }); $('end').scrollIntoView({ block: 'start' }); }
 
 // 地図（変わらない部分）
 function land() {
@@ -256,7 +257,16 @@ function monsterCard() {
   box.innerHTML = portrait(m); t.append(el('b', m.name), el('p', m.text)); box.append(t);
   row2.append(el('span', `図鑑 ${Monsters.LIST.filter(x => got.includes(x.id)).length}/${Monsters.LIST.length}`));
   Monsters.LIST.forEach(x => { const s = el('span', '', got.includes(x.id) ? '' : 'no'); s.innerHTML = portrait(x); s.title = got.includes(x.id) ? x.name : `まだ見つけていない（${x.at}）`; s.setAttribute('role', 'img'); s.setAttribute('aria-label', s.title); row2.append(s); });
-  const d = el('div'); d.append(box, row2, button('図鑑を見る', openBook, '', false, 'seebook')); if (g.online ? g.winner !== g.viewer : g.winner >= g.humans) d.append(el('p', '自分で見つけると、図鑑に載ります。', 'sm')); return d;
+  const d = el('div'); d.append(box, row2, button('図鑑を見る', () => openBook('book'), '', false, 'seebook')); if (g.online ? g.winner !== g.viewer : g.winner >= g.humans) d.append(el('p', '自分で見つけると、図鑑に載ります。', 'sm')); return d;
+}
+// 対戦の結果。スマホとPCで合わせるときの計算は hunt-record.js
+const Rec = window.HuntRecord, IDS = Monsters.LIST.map(m => m.id), HIST = 'trace_hunt_hist', TALLY = 'trace_hunt_tally', DEV = 'trace_hunt_dev';
+const device = () => { let d = store(DEV); if (typeof d !== 'string' || !/^[a-z0-9]{10}$/.test(d)) { d = HuntNet.random(10); store(DEV, d); } return d; };
+const allRec = () => Rec.clean({ dev: device(), book: book(), rec: records(), tally: store(TALLY), grow: growth(), hist: store(HIST) }, IDS);
+const minutes = () => Math.floor(Date.now() / 60000);
+function keepGame() { // 終わった対戦を1件残す。名前は残さない
+  const me = g.online ? g.viewer : g.humans === 1 ? 0 : null;
+  store(HIST, Rec.addGame(allRec().hist, { id: gameKey(), t: minutes(), w: me === null ? 2 : g.winner === me ? 1 : 0, o: g.online ? 1 : me === null ? 2 : 0, l: Math.min(4, Math.max(0, g.level | 0)), m: Monsters.pick(z).id, c: z.target, s: null }));
 }
 // 手の質。1人の画面でだけ採点し、端末に30回分まで残す（1台で交代する対戦では、誰の成績か混ざるので残さない）
 const GROW = 'trace_hunt_growth', growth = () => { const a = store(GROW); return Array.isArray(a) ? a.filter(v => v && Number.isFinite(v.s) && v.s >= 0 && v.s <= 100).slice(-30) : []; };
@@ -267,7 +277,7 @@ function gradeCard() {
   d.append(button('振り返る', openReplay, 'main', false, 'replay'), p); if (me === null) return d;
   if (!rated || rated.id !== id) { const mine = rated = { id }; window.HuntReview.run(z, { ...g, marks: g.marks.slice() }, me, l => {
     mine.n = window.HuntReview.points(l); mine.low = l.filter(v => v.r.pts < 60).length; if (rated !== mine || !g || !g.done) return;
-    const a = growth(); if (mine.n !== null && !a.some(v => v.id === id)) store(GROW, [...a, { id, s: mine.n }].slice(-30)); drawEnd(); }); }
+    const a = growth(); if (mine.n !== null && !a.some(v => v.id === id)) store(GROW, [...a, { id, s: mine.n, t: minutes() }].slice(-30)); if (mine.n !== null) { const h = allRec().hist; if (h.some(v => v.id === id)) store(HIST, h.map(v => v.id === id ? { ...v, s: mine.n } : v)); } drawEnd(); }); }
   if (Number.isFinite(rated.n)) { const b = el('strong', `手の質 ${rated.n}点`); p.replaceChildren(b, rated.low ? `　見直したい場面が${rated.low}つあります。` : '　大きく損をした手はありません。'); }
   return d;
 }
@@ -340,17 +350,63 @@ const keys = e => {
 $('map').addEventListener('keydown', keys);
 
 // ---- 図鑑と設定 ----
-function openBook() {
-  const got = book(), rec = records(), box = $('bookin'), ul = el('ul'), all = Monsters.LIST, n = all.filter(m => got.includes(m.id)).length, bar = el('div', '', 'prog'), i = el('i');
+let page = 'book', shownGames = 30, incoming = null, moved = ''; // incoming＝リンクで届いた記録
+const SITE = 'https://ryujyu111583-prog.github.io/konseki-suiri/', CPU = ['やさしい', 'ふつう', 'つよい', 'とてもつよい', 'たつじん'];
+function openBook(to) { page = to || page; shownGames = 30; moved = ''; drawBook(); if (!$('bookbox').open) $('bookbox').showModal(); $('bookbox').scrollTop = 0; }
+function drawBook() {
+  $('tabs').replaceChildren(...[['book', '図鑑'], ['hist', '対戦の結果'], ['move', '引き継ぎ']].map(([k, t]) => { const b = button(t, () => { page = k; shownGames = 30; moved = ''; drawBook(); $('tab-' + k).focus(); }, page === k ? 'on' : '', false, 'tab-' + k); b.setAttribute('aria-pressed', page === k); return b; }));
+  const r = allRec(); $('bookin').replaceChildren(...(page === 'hist' ? histPage(r) : page === 'move' ? movePage(r) : bookPage(r)));
+}
+function bookPage(r) {
+  const ul = el('ul'), all = Monsters.LIST, n = r.book.length, bar = el('div', '', 'prog'), i = el('i');
   ul.id = 'cards'; i.style.width = n / all.length * 100 + '%'; bar.append(i);
   all.forEach(m => {
-    const on = got.includes(m.id), li = el('li', '', on ? '' : 'no'), t = el('div'), r = rec[m.id]; li.innerHTML = portrait(m);
+    const on = r.book.includes(m.id), li = el('li', '', on ? '' : 'no'), t = el('div'), x = r.rec[m.id]; li.innerHTML = portrait(m);
     t.append(el('b', on ? m.name : '？？？'), el('p', `すみか：${m.at}`, 'sm'), el('p', on ? m.text : 'まだ見つけていません。'));
-    if (on) t.append(el('p', `見つけた回数：${r ? r.n : 1}回${r && r.first ? `（初めて：${r.first}）` : ''}`, 'sm'));
+    if (on) t.append(el('p', `見つけた回数：${Math.max(1, Rec.total(r, m.id))}回${x && x.first ? `（初めて：${x.first}）` : ''}`, 'sm'));
     li.append(t); ul.append(li);
   });
-  box.replaceChildren(el('p', `${all.length}種類のうち${n}種類を見つけました`), bar, el('p', n === all.length ? '全種類を見つけました！' : '対戦で、誰より先に自分で居場所を当てると載ります。', 'sm'), ul);
-  $('bookbox').showModal(); $('bookbox').scrollTop = 0;
+  return [el('p', `${all.length}種類のうち${n}種類を見つけました`), bar, el('p', n === all.length ? '全種類を見つけました！' : '対戦で、誰より先に自分で居場所を当てると載ります。', 'sm'), ul];
+}
+function histPage(r) {
+  const h = r.hist, mine = h.filter(v => v.w < 2), win = mine.filter(v => v.w === 1).length, pts = h.filter(v => v.s !== null), sum = el('dl', '', 'sums'), ul = el('ul', '', 'games');
+  if (!h.length) return [el('p', 'まだありません。対戦が終わると、ここに結果が残ります（これより前に遊んだ分は、残っていません）。')];
+  [['対戦', h.length + '回'], ['勝ち', mine.length ? `${win}回（${Math.round(win / mine.length * 100)}%）` : '—'], ['平均の手の質', pts.length ? Math.round(pts.reduce((a, v) => a + v.s, 0) / pts.length) + '点' : '—']].forEach(([a, b]) => { const d = el('div'); d.append(el('dt', a), el('dd', b)); sum.append(d); });
+  h.slice(0, shownGames).forEach(v => {
+    const [, players, adv, , turn] = v.id.split('/').map(Number), d = new Date(v.t * 60000), li = el('li'), t = el('div'), m = Monsters.LIST.find(x => x.id === v.m);
+    t.append(el('b', `${m.name}（${H.cellName(v.c)}）`), el('p', `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}・${Math.max(1, turn - players * 2 + 1)}手番・${players}人${adv ? '・上級' : ''}・${v.o === 1 ? 'オンライン' : v.o === 2 ? '交代で対戦' : 'CPU ' + CPU[v.l]}`, 'sm'));
+    li.append(el('span', v.w === 1 ? '勝ち' : v.w ? '交代' : '負け', 'wl w' + v.w), t, el('span', v.s === null ? '' : v.s + '点', 'pt')); ul.append(li);
+  });
+  return [sum, ul, ...(h.length > shownGames ? [button('もっと見る', () => { shownGames += 30; drawBook(); }, '', false, 'moregames')] : []), el('p', `新しい${Rec.MAX}回分まで残ります。「点」は手の質です。`, 'sm')];
+}
+function movePage(r) {
+  const say2 = el('p', moved, 'moved'); say2.id = 'moved'; say2.setAttribute('role', 'status'); const out = [say2];
+  if (incoming) {
+    const a = Rec.merge(r, incoming, IDS), box = el('div', '', 'box'); box.id = 'incoming';
+    box.append(el('h3', '記録が届いています'), el('p', `対戦${incoming.hist.length}回・図鑑${incoming.book.length}種類の記録です。合わせると、この端末に対戦が${a.hist.filter(v => !r.hist.some(x => x.id === v.id)).length}回、図鑑が${a.book.length - r.book.length}種類増えます。今の記録は消えません。`), el('p', '自分が作ったリンクでなければ「やめる」を押してください。他人の記録が混ざり、元に戻せません。', 'sm'),
+      row([button('合わせる', () => { const was = allRec(), now = Rec.merge(was, incoming, IDS); store(BOOK, now.book); store(REC, { ...now.rec, last: records().last }); store(TALLY, now.tally); store(GROW, now.grow); store(HIST, now.hist); incoming = null;
+        moved = '合わせました。もう片方の端末にも同じ記録を入れるには、この端末から送り返してください。'; drawBook(); if (g) drawEnd(); }, 'main', false, 'mergego'), button('やめる', () => { incoming = null; moved = '合わせませんでした。'; drawBook(); }, '', false, 'mergeno')])); out.push(box); return out;
+  }
+  const link = el('input', '', 'link'), go = button('記録を送る', () => sendRec(link.value), 'main', true, 'recsend'), paste = el('textarea'), err = el('p', '', 'bad'); err.id = 'recerr'; err.setAttribute('role', 'status');
+  link.readOnly = true; link.id = 'reclink'; link.value = '準備しています…'; link.onfocus = () => link.select(); link.setAttribute('aria-label', '引き継ぎリンク');
+  Rec.encode(r).then(c => { link.value = (canOnline ? location.href.split('#')[0] : SITE) + '#rec=' + c; go.disabled = false; }, () => { link.value = 'リンクを作れませんでした'; });
+  paste.id = 'recpaste'; paste.rows = 2; paste.placeholder = 'リンクを貼り付け'; paste.setAttribute('aria-label', '届いたリンク');
+  const take = button('読み込む', async () => { const got = await Rec.decode(paste.value, IDS); if (!got) { err.textContent = '読み込めませんでした。リンクが途中で切れていないか確かめてください。'; return; } incoming = got; moved = ''; drawBook(); $('mergego').focus(); }, '', false, 'rectake');
+  out.push(el('p', 'スマホとPCで、記録を同じにできます。'), el('h3', '1. この端末から送る'), el('p', '図鑑・対戦の結果・手の質が入ったリンクを作ります。メールやメモなどで、自分のもう1台に送ってください。'), link, row([go]),
+    el('h3', '2. もう1台で受け取る'), el('p', '届いたリンクを、いつも遊ぶブラウザで開きます。LINEなどのアプリの中で開くと、別の場所に保存されてしまいます。そのときは、リンクをコピーしてここに貼り付けてください。'), paste, row([take]), err,
+    el('p', '自動では合わさりません。両方で遊んだあとは、もう一度送ってください。同じリンクを何度開いても、二重には増えません。', 'sm'), el('p', 'リンクには、遊んだ日時と成績が入っています。名前やメールアドレスは入りません。記録はリンクの文字の中だけにあり、ゲームのサーバーには送られませんが、リンクを持つ人は中身を見られるので、他の人には送らないでください。', 'sm'));
+  return out;
+}
+async function sendRec(url) {
+  try { if (navigator.share && matchMedia('(pointer:coarse)').matches) { await navigator.share({ title: 'FÄHRTEの記録', url }); return; } await navigator.clipboard.writeText(url); moved = 'リンクをコピーしました。'; }
+  catch (e) { if (e.name === 'AbortError') return; moved = '自動でコピーできませんでした。下のリンクを長押しするか選んで、コピーしてください。'; }
+  drawBook(); $('moved').scrollIntoView({ block: 'nearest' });
+}
+// リンクで届いた記録。アドレスから先に消し、履歴や画面の共有に残りにくくする。合わせるのは本人が押してから
+async function takeRec() {
+  if (!location.hash.startsWith('#rec=')) return;
+  const s = location.hash; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 消せなくても読める */ }
+  incoming = await Rec.decode(s, IDS); openBook('move'); if (!incoming) { moved = '記録を読み込めませんでした。リンクが途中で切れているようです。'; drawBook(); }
 }
 // ---- 棋譜 ----
 let rep = null;
@@ -371,9 +427,9 @@ function applySet() {
   if (view3) { view3.calm(isCalm()); pads(); }
 }
 function wipe(ask) { // 確認してから消す（確認の小窓を出せない場所でも使えるよう、画面の中で聞く）
-  const n = book().length, k = growth().length, box = $('wipe');
-  if (!ask) { box.replaceChildren(button(n || k ? '図鑑と手の質の記録を消す' : '記録はまだありません', () => { wipe(true); $('wipeno').focus(); }, '', !n && !k, 'wipego')); return; }
-  box.replaceChildren(el('p', `見つけた${n}種類と、手の質${k}回分の記録を全部消します。元には戻せません。`), row([button('消さない', () => { wipe(); $('wipego').focus(); }, 'main', false, 'wipeno'), button('全部消す', () => { store(BOOK, null); store(REC, null); store(GROW, null); wipe(); if (g) draw(); }, '', false, 'wipeyes')]));
+  const n = book().length, k = growth().length + allRec().hist.length, box = $('wipe');
+  if (!ask) { box.replaceChildren(button(n || k ? '記録を全部消す' : '記録はまだありません', () => { wipe(true); $('wipeno').focus(); }, '', !n && !k, 'wipego')); return; }
+  box.replaceChildren(el('p', `図鑑${n}種類、対戦の結果${allRec().hist.length}回分、手の質の記録を、この端末から消します。元には戻せません。`), row([button('消さない', () => { wipe(); $('wipego').focus(); }, 'main', false, 'wipeno'), button('全部消す', () => { store(BOOK, null); store(REC, null); store(GROW, null); store(HIST, null); store(TALLY, null); store(DEV, null); wipe(); if (g) draw(); }, '', false, 'wipeyes')]));
 }
 document.querySelectorAll('[data-set]').forEach(box => { const k = box.dataset.set; OPT[k].forEach(([v, t]) => {
   const l = el('label'), i = el('input'); i.type = 'radio'; i.name = 'set-' + k; i.value = v; i.id = `set-${k}-${v}`; i.checked = set[k] === v;
@@ -398,7 +454,7 @@ function listen() { // 前に描いたときから変わったことを音で知
   else if (now.n > was.n) beep(g.marks[now.n - 1].yes ? 'yes' : 'no');
   else if (now.mine && (!was.mine || was.turn !== now.turn)) beep('turn');
 }
-$('openbook').onclick = openBook; $('openset').onclick = () => { wipe(); $('setbox').showModal(); };
+$('openbook').onclick = () => openBook(); $('openset').onclick = () => { wipe(); $('setbox').showModal(); };
 document.querySelectorAll('dialog').forEach(d => { d.onclick = e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }; });
 
 // ---- 見え方：3D／2D と大画面モード ----
@@ -477,7 +533,8 @@ const member = token => net.members.find(m => m.token === token);
 const packMap = m => ({ t: m.terrain.map(x => H.TERRAINS.indexOf(x)).join(''), b: m.beast.map(x => H.BEASTS.indexOf(x) + 1).join(''), h: m.build.map((x, i) => x ? [i, H.BUILDS.indexOf(x.type), H.COLORS.indexOf(x.color)] : null).filter(Boolean) });
 function openMap(o) {
   const terrain = H.ALL.map(i => H.TERRAINS[+String(o.t)[i]]), beast = H.ALL.map(i => H.BEASTS[+String(o.b)[i] - 1] || null), build = Array(H.N).fill(null);
-  o.h.forEach(([i, t, c]) => { if (H.BUILDS[t] && H.COLORS[c] && i in build) build[i] = { type: H.BUILDS[t], color: H.COLORS[c] }; });
+  const has = (v, a) => Number.isInteger(v) && v >= 0 && v < a.length;
+  o.h.forEach(([i, t, c]) => { if (has(t, H.BUILDS) && has(c, H.COLORS) && has(i, build)) build[i] = { type: H.BUILDS[t], color: H.COLORS[c] }; });
   if (terrain.some(t => !t)) throw new Error('地図を読めません');
   return { terrain, beast, build };
 }
@@ -642,7 +699,7 @@ async function share() {
 }
 $('drill').hidden = /claude/.test(location.hostname); $('drill').onclick = () => { location.href = 'drill.html'; }; // Claude上ではチュートリアルは別のページ
 $('online').hidden = !canOnline; $('online').onclick = () => { fold(true); net0 = 'new'; passErr = ''; drawNet(); $('nick').focus(); };
-addEventListener('hashchange', () => { if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
+addEventListener('hashchange', () => { takeRec(); if (roomOf() && (!net || net.code !== roomOf())) location.reload(); });
 
 // オンラインの続きか、招待リンクから来たか
 function resumeNet() {
@@ -677,4 +734,5 @@ try {
 }
 }
 if (g) show(want3);
+takeRec();
 }
