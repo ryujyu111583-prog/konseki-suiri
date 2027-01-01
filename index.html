@@ -55,7 +55,6 @@ button[aria-pressed=true]{background:var(--ink);color:#16352b}
 #list button{text-align:left;font-size:14px;line-height:1.3;background:var(--bg)}
 #list .x{padding:0;background:none;border:0;display:grid;place-items:center}#list .x::before{content:"✓";width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;line-height:1;background:#7fe0a3;color:#0b3a2a;border:2px solid #7fe0a3;transition:background .15s,transform .15s}#list .x.off::before{content:"";background:none;border-color:var(--line);transform:scale(.82)}
 #list .gone{text-decoration:line-through;color:var(--sub);opacity:.6}
-#list .on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 #log{margin:0;padding:0;list-style:none;max-height:260px;overflow:auto;font-size:14px}
 #log li{padding:5px 0;border-top:1px solid var(--line)}
 #veil{background:var(--acc);color:#20302f;border-radius:14px;padding:18px;text-align:center;margin-bottom:10px}
@@ -106,7 +105,10 @@ select{background:var(--card);border:1.5px solid var(--line);border-radius:14px}
 .pl{border:0;border-bottom:4px solid transparent;border-radius:0;padding:2px 6px 3px 0;font-weight:500}.pl.now{border-color:var(--acc);box-shadow:none;font-weight:700}.pl i{border:1.5px solid var(--ink)}
 #msg{background:var(--panel)}#msg.good,#review.good{box-shadow:inset 0 0 0 2px var(--ok)}#msg.bad,#review.bad{box-shadow:inset 0 0 0 2px var(--bad)}#net .bad{color:var(--bad)}
 #wrap{background:var(--map)}#stage{background:var(--sky)}
-#list button{background:var(--card);box-shadow:none;font-weight:500}#list .x{background:none}#list .x::before{background:var(--ok);border-color:var(--ok);color:#fff}#list .gone{opacity:.8}
+/* メモの一覧：条件とチェックを1枚にまとめ、スマホでも2列に並べる */
+#list{gap:5px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(126px,1fr))}#list li{grid-template-columns:minmax(0,1fr) 40px;gap:0;background:var(--card);border:1.5px solid var(--line);border-radius:12px}#list li.hit{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}#list li.out{background:transparent;border-style:dashed}
+#list button{background:none;border:0;border-radius:11px;box-shadow:none;font-weight:500;font-size:13.5px;line-height:1.3;padding:4px 0 4px 9px}#list .x{padding:0}#list .x::before{width:26px;height:26px;font-size:15px}
+#notes .row{margin-top:6px;gap:6px}#notes .row button{padding:4px 11px;font-size:14px}#list .x::before{box-sizing:border-box}#list .x::before{background:var(--ok);border-color:var(--ok);color:#fff}#list .gone{opacity:1}#list button[aria-pressed=true]{background:none;color:var(--ink)}
 #veil{background:#ffcf33;color:#16352b}#veil button{background:#16352b;color:#fff}#end{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}#end .sm{color:var(--sub)}.bar b{background:var(--ok)}
 .theater #legend,.theater #legend .sm{color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 6px var(--bg)}
 @media(max-width:899px){body:not(.theater) .info{display:contents}body:not(.theater) .play>*,body:not(.theater) .info>*{order:6;margin-top:0;margin-bottom:0}body:not(.theater) #veil{order:0}body:not(.theater) #players{order:1}body:not(.theater) #msg{order:2;min-height:0}body:not(.theater) .map{display:contents}body:not(.theater) .map>*{order:3;margin-bottom:0}body:not(.theater) #legend{order:5;margin-top:0}body:not(.theater) #own{order:4;border-radius:14px}body:not(.theater) .act{order:4}body:not(.theater) #cell{margin-top:0}body:not(.theater) #wrap,body:not(.theater) #stage{margin-inline:-16px;border-radius:0}}
@@ -196,10 +198,10 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;mar
 <fieldset><legend>図鑑の記録</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=6e334430c4"></script>
-<script src="hunt-monsters.js?v=6e334430c4"></script>
-<script src="hunt-net.js?v=6e334430c4"></script>
-<script src="hunt-replay.js?v=6e334430c4"></script>
-<script src="hunt-app.js?v=6e334430c4"></script>
+<script src="hunt-logic.js?v=53722fcc8e"></script>
+<script src="hunt-monsters.js?v=53722fcc8e"></script>
+<script src="hunt-net.js?v=53722fcc8e"></script>
+<script src="hunt-replay.js?v=53722fcc8e"></script>
+<script src="hunt-app.js?v=53722fcc8e"></script>
 </body>
 </html>

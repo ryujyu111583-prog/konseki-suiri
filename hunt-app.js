@@ -1,5 +1,5 @@
 {
-const VER = '?v=6e334430c4'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=53722fcc8e'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const TC = { 森: '#8fc98a', 山: '#d3d6d3', 海: '#8ccbe8', 砂漠: '#f7dd92', 沼地: '#b79acb' };
@@ -220,10 +220,9 @@ function drawNotes() {
   const can = !g.online || !!(g.help && g.help[v]); if (g.online) g.auto = false;
   const note = g.notes[v], own = z.clues[v], real = H.candidates(z, g.marks, tab, own);
   const gone = g.auto ? z.pool.map((_, k) => k).filter(k => k !== own && !real.includes(k)) : note[tab] || [];
-  box.append(el('p', '相手ごとに分けて推理します。まず相手を選んでください。', 'sm'));
   box.append(row(others.map(p => { const b = button(name(p), () => { tab = p; hl = null; draw(); }, '', false, 'tab' + p); b.setAttribute('aria-pressed', p === tab); return b; })));
   const ans = g.marks.filter(m => m.p === tab);
-  const info = el('p', `${name(tab)}が置いた駒：${ans.map(m => `${H.cellName(m.c)}（${z.map.terrain[m.c]}）${ox(m.yes)}`).join('、') || 'まだなし'}`); info.style.marginTop = '8px'; box.append(info);
+  const info = el('p', `置いた駒：${ans.map(m => `${H.cellName(m.c)}（${z.map.terrain[m.c]}）${ox(m.yes)}`).join('、') || 'まだなし'}`); info.className = 'sm'; info.style.marginTop = '6px'; box.append(info);
   const auto = button(g.auto ? '自動で外す：オン' : '自動で外す：オフ', () => { g.auto = !g.auto; review = null; save(); draw(); }, '', false, 'auto'); auto.setAttribute('aria-pressed', g.auto);
   // 見直しの結果は、押したときのメモと駒のままの間だけ出す（古い結果を残さない）
   const now = JSON.stringify([g.seed || g.no, v, tab, g.marks.length, gone]);
@@ -236,12 +235,13 @@ function drawNotes() {
   const res = el('p', g.auto ? '駒と合わない条件は、全部自動で外れています。見直しはいりません。オフにすると、自分で付けたメモに戻ります。' : can && review && review.now === now ? review.text : '', g.auto ? '' : review ? review.kind : '');
   res.id = 'review'; res.setAttribute('role', 'status'); box.append(res);
   const left = z.pool.length - 1 - gone.length;
-  const cnt = el('p', `${name(tab)}の条件は、この中のどれか1つ（残り${left}個）。文字を押すと合うマスが光ります。違うと分かったら、右のチェックを外します。`, 'sm'); cnt.style.marginTop = '8px'; box.append(cnt);
+  const cnt = el('p', `残り${left}個のどれか1つ。文字を押すと地図が光り、✓を押すと候補から外れます。`, 'sm'); cnt.style.marginTop = '6px'; box.append(cnt);
   const ul = el('ul'); ul.id = 'list';
   z.pool.forEach((q, k) => {
     if (k === own) return;
     const li = el('li'), off = gone.includes(k);
-    const b = button(q.text, () => { spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, (off ? 'gone' : '') + (hl === k ? ' on' : ''), false, 'n' + k);
+    const b = button(q.text, () => { spot = null; hl = hl === k ? null : k; draw(); if (hl !== null && innerWidth < 900 && !document.body.classList.contains('theater')) $('bar').scrollIntoView({ block: 'start' }); }, off ? 'gone' : '', false, 'n' + k); const cut = q.text.indexOf('から') + 2; if (cut > 1) { const t = el('span', q.text.slice(cut)); t.style.display = 'inline-block'; b.replaceChildren(q.text.slice(0, cut), t); } // 「から」の後ろで改行させる
+    li.className = (off ? 'out' : '') + (hl === k ? ' hit' : ''); b.setAttribute('aria-pressed', hl === k);
     const x = button('', () => { note[tab] = off ? gone.filter(i => i !== k) : [...gone, k]; save(); draw(); }, off ? 'x off' : 'x', g.auto, 'x' + k); x.setAttribute('role', 'checkbox'); x.setAttribute('aria-checked', !off);
     x.setAttribute('aria-label', q.text + 'を候補に残す');
     li.append(b, x); ul.append(li);
