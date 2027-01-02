@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="条件を読み解き、モンスターの居場所を突き止めろ。友達とも対戦できる推理ゲーム。">
 <meta property="og:type" content="website">
@@ -15,6 +15,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="FÄHRTEの題名と、モンスターがいる立体の地図">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<meta name="apple-mobile-web-app-title" content="FÄHRTE">
 <meta name="theme-color" content="#ffffff">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FÄHRTE（フェーアテ）</title>
@@ -226,12 +231,12 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>図鑑・対戦の結果・手の質</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=1bcbcd1838"></script>
-<script src="hunt-icons.js?v=1bcbcd1838"></script>
-<script src="hunt-monsters.js?v=1bcbcd1838"></script>
-<script src="hunt-net.js?v=1bcbcd1838"></script>
-<script src="hunt-replay.js?v=1bcbcd1838"></script>
-<script src="hunt-record.js?v=1bcbcd1838"></script>
-<script src="hunt-app.js?v=1bcbcd1838"></script>
+<script src="hunt-logic.js?v=4a4e218bc4"></script>
+<script src="hunt-icons.js?v=4a4e218bc4"></script>
+<script src="hunt-monsters.js?v=4a4e218bc4"></script>
+<script src="hunt-net.js?v=4a4e218bc4"></script>
+<script src="hunt-replay.js?v=4a4e218bc4"></script>
+<script src="hunt-record.js?v=4a4e218bc4"></script>
+<script src="hunt-app.js?v=4a4e218bc4"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 if (window.top !== window.self) { document.documentElement.textContent = 'このページは、直接開いてください。'; throw new Error('枠の中では動きません'); }
 {
-const VER = '?v=1bcbcd1838'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=4a4e218bc4'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const Icons = window.HuntIcons, TC = Icons.TC;
