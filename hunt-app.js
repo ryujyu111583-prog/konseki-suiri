@@ -1,6 +1,6 @@
 if (window.top !== window.self) { document.documentElement.textContent = 'このページは、直接開いてください。'; throw new Error('枠の中では動きません'); }
 {
-const VER = '?v=4a4e218bc4'; // 公開時に、ファイルの版の印が入る（publish.js）
+const VER = '?v=ffd16d96cf'; // 公開時に、ファイルの版の印が入る（publish.js）
 const H = window.Hunt, $ = id => document.getElementById(id), KEY = 'trace_hunt_v1', NS = 'http://www.w3.org/2000/svg';
 const PC = ['#ffd21f', '#ff5a4a', '#3d9bff', '#ffffff', '#ff8fd8'], PN = ['黄', '赤', '青', '白', '桃'];
 const Icons = window.HuntIcons, TC = Icons.TC;
@@ -504,10 +504,13 @@ $('theater').onclick = () => {
 };
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) theater(false); });
 $('menu').onclick = () => { document.body.classList.toggle('menu'); scrollTo(0, 0); };
+// 1台を交代で使うときは「ソロ」ではないので、始めるボタンの文字を変える
+function newText() { $('new').textContent = +$('s-humans').value > 1 ? '交代で遊ぶ対戦を始める' : 'ソロプレイを始める'; }
+$('s-humans').onchange = newText;
 function humansMenu(keep) {
   const n = +$('s-players').value, want = Math.min(keep || +$('s-humans').value || 1, n);
   $('s-humans').replaceChildren(...Array.from({ length: n }, (_, i) => { const o = el('option', i ? `${i + 1}人（交代で使う）` : '1人'); o.value = i + 1; return o; }));
-  $('s-humans').value = want;
+  $('s-humans').value = want; newText();
 }
 const opts = () => ({ players: +$('s-players').value, humans: +$('s-humans').value, level: +$('s-level').value, adv: $('s-adv').value === '1' });
 function fresh() { document.body.classList.remove('menu'); say(''); begin({ seed: 1 + Math.floor(Math.random() * 999999), ...opts() }); }
@@ -659,7 +662,7 @@ function drawNet() {
       if (net0 === 'new') { clearTimeout(timer); const { players, level, adv } = opts(); g = null; document.body.classList.add('lobby'); hosting(HuntNet.random(12), token, { players, level, adv, pass }, [{ token, name: n, host: true }]).then(keepNet); drawNet(); }
       else { store(NK, { role: 'guest', code: net0, token, pass, at: Date.now() }); joining(net0, token, n, pass); } };
     inp.onkeydown = pw.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };
-    box.append(el('h2', net0 === 'new' ? '友達とオンライン対戦' : '対戦に招待されています'), el('p', net0 === 'new' ? `上の設定（${$('s-players').value}人・コンピューターの強さ・条件）で部屋を作ります。友達が足りない席には、コンピューターが入ります。合言葉は自由に変えられます。` : '名前と、部屋を作った人から聞いた合言葉を入れて参加してください。アカウントはいりません。端末どうしを直接つなぐので、知っている人の部屋だけに入ってください。', 'sm'), row([lab, plab]), err,
+    box.append(el('h2', net0 === 'new' ? 'マルチプレイ（友達とオンライン対戦）' : '対戦に招待されています'), el('p', net0 === 'new' ? `上の設定（${$('s-players').value}人・コンピューターの強さ・条件）で部屋を作ります。友達が足りない席には、コンピューターが入ります。合言葉は自由に変えられます。` : '名前と、部屋を作った人から聞いた合言葉を入れて参加してください。アカウントはいりません。端末どうしを直接つなぐので、知っている人の部屋だけに入ってください。', 'sm'), row([lab, plab]), err,
       row([button(net0 === 'new' ? '部屋を作る' : '参加する', go, 'main', false, 'netgo'), button('やめる', () => { net0 = null; if (roomOf()) location.replace(location.href.split('#')[0]), location.reload(); drawNet(); }, '', false, 'netno')]));
     return;
   }

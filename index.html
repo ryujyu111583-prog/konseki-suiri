@@ -130,7 +130,7 @@ dialog{scroll-padding-top:76px;width:min(720px,calc(100vw - 20px));max-height:mi
 fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:700;padding:0;margin-bottom:6px}.pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{position:relative;cursor:pointer}.pick input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.pick span{display:block;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);border-radius:14px;font-weight:700;background:var(--card)}.pick input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pick input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}fieldset .sm{margin-top:6px}
 .t1 :is(#setup,#net,#end,#own,#players,#msg,#cell,.side>*,dialog .db){zoom:1.15}.t2 :is(#setup,#net,#end,#own,#players,#msg,#cell,.side>*,dialog .db){zoom:1.3}
 .calm .glow{animation:none}
-/* スマホでは、対戦の設定を1行にたたむ。「新しい対戦」を押すと開く */
+/* スマホでは、対戦の設定を1行にたたむ。「ソロプレイ」を押すと開く */
 #fold{display:none}@media(max-width:899px){body:not(.theater) #setup{display:grid;grid-template-columns:repeat(6,1fr);gap:8px 6px}body:not(.theater):is(.lobby,.online) #setup{display:none}
 body:not(.theater) #setup>button{grid-column:span 2;grid-row:1;padding:4px;font-size:14px;white-space:nowrap}body:not(.theater) #setup>#drill{letter-spacing:-.06em;padding-inline:0}body:not(.theater) #fold{display:block}body.t2:not(.theater) #setup>button:not(#new){font-size:12.5px;padding:4px 2px}body.t2:not(.theater) #setup>button#drill:not(#new){font-size:11px;padding-inline:0}#fold::after{content:"▾";margin-left:4px}#fold[aria-expanded=true]::after{content:"▴"}body:not(.theater) #setup .long{display:none}
 body:not(.theater) #setup label{grid-column:span 3}body:not(.theater) #setup select{width:100%}body:not(.theater) #setup #new{grid-column:1/-1;grid-row:4;font-size:16px}
@@ -141,7 +141,7 @@ body:not(.theater) #own{order:0;flex:1 1 118px;min-width:0;padding:0;border-radi
 body:not(.theater) #own button{flex:1;text-align:left;padding:3px 10px;min-height:44px;border-radius:12px;background:var(--ink);color:var(--bg);border-color:var(--ink);line-height:1.25}body:not(.theater) #own button .sm{display:block;font-size:11px;color:inherit;font-weight:400;margin:0}body:not(.theater) #own button strong{font-size:15px;line-height:1.25}body:not(.theater) #own button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 body:not(.theater) #players{gap:0 10px}body:not(.theater) .pl{font-size:13px;gap:4px;padding-right:0}body:not(.theater) .pl i{width:14px;height:14px}body.online:not(.theater) #net:not(:has(h2)){display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 10px;margin-bottom:8px}body.online:not(.theater) #net:not(:has(h2)) p{margin:0;flex:1 1 90px;font-size:13px;line-height:1.35}body.online:not(.theater) #net:not(:has(h2)) .row{margin:0}body.online:not(.theater) #net:not(:has(h2)) button{padding:4px 10px;font-size:13px}body:not(.theater) :is(#players,#notes) .long{display:none}body:not(.theater) #msg{white-space:normal}body:not(.theater) #keysay:not(.on){display:none}body:not(.theater) .box{padding:10px 12px}body:not(.theater) #msg{padding:8px 14px;font-size:15px;line-height:1.5}body:not(.theater) #cams:not([hidden]){display:contents}body:not(.theater) #bar{position:relative}body:not(.theater) #cams button:not([data-v=top]){position:absolute;z-index:3;top:calc(100% + 18px);width:44px;height:44px}body:not(.theater) #cams [data-v=out]{right:-8px}body:not(.theater) #cams [data-v=in]{right:42px}body:not(.theater) #cams [data-v=right]{right:92px}body:not(.theater) #cams [data-v=left]{right:142px}body:not(.theater) #cams button{padding:4px 9px;font-size:14px}body:not(.theater) #own>span{flex:1}body:not(.theater) :is(#own,#keys) .long{display:none}body:not(.theater) #own button{padding:4px 12px}
 body:not(.theater) #zoom{margin-left:auto;padding-inline:12px}body:not(.theater) #zoom:not([hidden])~#theater{margin-left:0}body:not(.theater) #cell{min-height:0}
-body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0;flex-wrap:nowrap;line-height:1.35}body:not(.theater) #keysay span{flex:1}body:not(.theater) #keysay button{flex:none}}@media(max-width:359px){h1 small{display:none}body:not(.theater) #setup>#drill{font-size:12px}#cell .acts:has(:nth-child(5)){flex-wrap:wrap}#cell .acts:has(:nth-child(5)) button{flex-basis:30%}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
+body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:-4px 0 0}body:not(.theater) #keys button{grid-column:span 2;justify-content:center;gap:3px;padding:2px;font-size:13px;border-radius:12px;white-space:nowrap}body:not(.theater) #keys button:nth-child(n+8){grid-column:span 3;gap:5px}body:not(.theater) #keys svg:not(.ln){width:26px;height:26px}body:not(.theater) #keysay{margin:-6px 0 0;flex-wrap:nowrap;line-height:1.35}body:not(.theater) #keysay span{flex:1}body:not(.theater) #keysay button{flex:none}}@media(max-width:359px){h1 small{display:none}body.t2:not(.theater) #setup>button:not(#new){font-size:10px;padding-inline:0;letter-spacing:-.04em}body.t2:not(.theater) #setup>button#drill:not(#new){font-size:9.5px}body.t2:not(.theater) #fold::after{margin-left:1px}body:not(.theater) #setup>#drill{font-size:12px}#cell .acts:has(:nth-child(5)){flex-wrap:wrap}#cell .acts:has(:nth-child(5)) button{flex-basis:30%}body:not(.theater) #keys .ln{display:none}body:not(.theater) #keys svg:not(.ln){width:20px;height:20px}}
 /* 振り返り */
 .rtabs{display:flex;gap:6px;margin-bottom:10px;scroll-margin-top:84px}.rtabs button{flex:1;padding:6px}.talk section{margin-top:18px}.talk h3{font-size:17px;margin:0 0 8px;padding:0;border:0}.talk ul{margin:6px 0 0;padding-left:1.2em}
 .score{display:flex;gap:14px;align-items:center;margin-top:10px}.score strong{flex:none;font-size:44px;line-height:1;white-space:nowrap}.score small{font-size:16px}.score p{margin:4px 0 0}
@@ -164,13 +164,13 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <main>
 <header><h1><span lang="de">FÄHRTE</span> <small>フェーアテ</small></h1><nav aria-label="記録と設定"><button id="openbook" type="button">記録</button><button id="openset" type="button">設定</button></nav></header>
 <div id="setup">
-<button id="fold" type="button" aria-expanded="false" aria-controls="setup">新しい対戦</button>
+<button id="fold" type="button" aria-expanded="false" aria-controls="setup">ソロプレイ</button>
 <label for="s-players">参加人数<select id="s-players"><option value="3">3人</option><option value="4">4人</option><option value="5">5人</option></select></label>
 <label for="s-humans">そのうち人間<select id="s-humans"></select></label>
 <label for="s-level">コンピューター<select id="s-level"><option value="0">やさしい</option><option value="1">ふつう</option><option value="2">つよい</option><option value="3">とてもつよい</option><option value="4">たつじん</option></select></label>
 <label for="s-adv">条件<select id="s-adv"><option value="0">通常（23種類）</option><option value="1">上級（48種類）</option></select></label>
-<button id="new" class="main" type="button">この設定で新しく始める</button>
-<button id="online" type="button" hidden><span class="long">友達と</span>オンライン<span class="long">対戦</span></button>
+<button id="new" class="main" type="button">ソロプレイを始める</button>
+<button id="online" type="button" hidden>マルチプレイ</button>
 <button id="drill" type="button" hidden>チュートリアル</button>
 </div>
 <section id="net" class="box" hidden></section>
@@ -231,12 +231,12 @@ body:not(.theater) #keys{display:grid;grid-template-columns:repeat(10,1fr);gap:5
 <fieldset><legend>図鑑・対戦の結果・手の質</legend><div id="wipe"></div></fieldset>
 <fieldset><legend>設定</legend><button id="reset" type="button">設定を最初の状態に戻す</button></fieldset>
 <p class="sm">設定と図鑑は、この端末のこのブラウザだけに保存されます。</p></div></dialog>
-<script src="hunt-logic.js?v=4a4e218bc4"></script>
-<script src="hunt-icons.js?v=4a4e218bc4"></script>
-<script src="hunt-monsters.js?v=4a4e218bc4"></script>
-<script src="hunt-net.js?v=4a4e218bc4"></script>
-<script src="hunt-replay.js?v=4a4e218bc4"></script>
-<script src="hunt-record.js?v=4a4e218bc4"></script>
-<script src="hunt-app.js?v=4a4e218bc4"></script>
+<script src="hunt-logic.js?v=ffd16d96cf"></script>
+<script src="hunt-icons.js?v=ffd16d96cf"></script>
+<script src="hunt-monsters.js?v=ffd16d96cf"></script>
+<script src="hunt-net.js?v=ffd16d96cf"></script>
+<script src="hunt-replay.js?v=ffd16d96cf"></script>
+<script src="hunt-record.js?v=ffd16d96cf"></script>
+<script src="hunt-app.js?v=ffd16d96cf"></script>
 </body>
 </html>
